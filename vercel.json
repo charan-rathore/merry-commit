@@ -1,0 +1,1 @@
+{ "redirects": [{ "source": "/", "destination": "/x/", "permanent": false }], "functions": { "api/circle.js": { "maxDuration": 60 } } }
