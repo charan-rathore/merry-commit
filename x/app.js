@@ -214,7 +214,10 @@ $("add").onsubmit = (e) => {
   born = performance.now() - (was ? 2300 : 1000) ; link(); say(next.length === MAX ? "Your tree is full." : `${next.length} of ${MAX} hung.`);
 };
 cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * W) / r.width, y = ((e.clientY - r.top) * H) / r.height, i = state.people.findIndex((_, i) => { const q = place(i); return Math.hypot(q.x - x, q.y - y) < q.r + 8; }); if (i >= 0) window.open("https://x.com/" + state.people[i].name, "_blank", "noopener"); };
-$("tag").onclick = () => { const c = $("caption"), t = state.people.slice(0, 3).map((p) => "@" + p.name).filter((n) => !c.value.includes(n)); if (t.length) c.value = `${c.value.trim()}\n\n${t.join(" ")}`; c.rows = 4; };
+$("tag").onclick = () => { const c = $("caption"), t = state.people.slice(0, 3).map((p) => "@" + p.name).filter((n) => !c.value.includes(n)); if (t.length) c.value = `${c.value.trim()}\n\n${t.join(" ")}`; fit(); };
+
+const fit = () => { const c = $("caption"); c.style.height = "auto"; c.style.height = c.scrollHeight + "px"; };
+$("caption").oninput = fit; addEventListener("resize", fit); document.fonts?.ready.then(fit);
 
 /* ---------- out to X ---------- */
 function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
