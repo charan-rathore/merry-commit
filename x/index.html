@@ -12,14 +12,14 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='19' r='11' fill='%23d7192d'/><rect x='13' y='4' width='6' height='6' fill='%23ffd98a'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <main>
   <section class="ask">
     <h1>Who's on<br>your tree?</h1>
-    <p class="lede">Your last 7 days on X, hung on a Christmas tree. Whoever talked to you most gets the star.</p>
+    <p class="lede">Your last 7 days on X as a Christmas tree. One light for every time someone showed up. Whoever showed up most gets the star.</p>
     <form id="f" autocomplete="off">
       <label class="field"><span aria-hidden="true">@</span><input id="who" spellcheck="false" autocapitalize="off" placeholder="yourhandle" aria-label="Your X handle"></label>
       <button class="go">Decorate it</button>
@@ -30,17 +30,17 @@
     </form>
     <p id="status" role="status"></p>
     <ol id="list"></ol>
-    <footer>Counts public replies and mentions. Made by <a href="https://x.com/huesofbanter">@huesofbanter</a>.</footer>
+    <footer>Counts the last 7 days. Made by <a href="https://x.com/huesofbanter">@huesofbanter</a>.</footer>
   </section>
   <article class="post">
     <header><img id="me" alt="" width="48" height="48" hidden><div><b id="mine">@you</b><span>Christmas, 2026</span></div></header>
-    <textarea id="caption" rows="2" maxlength="220" aria-label="Your caption">everyone who talked to me this week, on one christmas tree. merry christmas</textarea>
+    <textarea id="caption" rows="2" maxlength="220" aria-label="Your caption">every light is someone who showed up for me this week. merry christmas</textarea>
     <button id="tag" class="link" type="button">Tag my top three</button>
     <canvas id="c" width="1080" height="1350" aria-label="Your Christmas tree"></canvas>
     <div class="bar"><button id="png" type="button">Save picture</button><button id="vid" type="button">Save video</button><button id="share" type="button">Post on X</button></div>
   </article>
 </main>
 <audio id="music" src="../jingle.m4a" preload="auto"></audio>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

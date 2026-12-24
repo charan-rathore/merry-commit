@@ -4,14 +4,25 @@ const cv = $("c"), g = cv.getContext("2d"), W = 1080, H = 1350, CX = W / 2;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, MAX = 40;
 let state = { who: "", people: [], note: "" }, born = performance.now(), posing = false, job = 0;
 const load = (src) => { const i = new Image(); i.src = src; return i; };
-const fir = load("fir.webp?v=1"), nightPic = load("night.webp?v=1");
+const pine = load("tree.webp?v=2");
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const clamp = (v) => Math.max(0, Math.min(1, v)), ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 const pop = (v) => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
 const layer = (w, h) => { const k = document.createElement("canvas"); k.width = w; k.height = h; return k; };
 
-/* ---------- lamps: where each one hangs on the rendered tree [x, y, nearness] ---------- */
-const LAMPS = [[138,1031,105],[122,1014,110],[131,1009,112],[141,1008,115],[144,1011,119],[151,1012,121],[165,1004,123],[179,989,125],[193,971,130],[212,969,130],[233,968,134],[241,974,135],[272,975,137],[310,966,139],[324,953,140],[348,940,141],[388,934,143],[416,938,144],[447,951,143],[478,953,144],[501,946,145],[549,932,146],[565,923,146],[601,923,145],[633,934,143],[666,946,142],[699,952,141],[714,946,141],[749,938,140],[775,934,137],[806,934,137],[814,948,133],[845,960,132],[865,966,131],[875,966,128],[881,962,125],[915,960,122],[913,963,119],[930,976,116],[932,990,113],[929,997,111],[926,999,107],[925,996,103],[937,990,102],[919,995,99],[912,1006,96],[167,959,98],[176,960,101],[162,962,104],[171,960,106],[169,945,110],[174,932,112],[188,916,116],[193,911,119],[196,914,121],[220,918,123],[224,912,126],[251,897,130],[266,885,131],[290,874,132],[308,867,135],[348,869,137],[377,876,138],[407,878,138],[430,868,139],[463,854,140],[501,846,140],[516,844,141],[554,851,141],[586,862,141],[611,864,140],[657,859,139],[677,853,137],[704,844,138],[732,848,136],[757,862,134],[781,875,132],[802,884,129],[832,881,127],[832,875,125],[855,871,123],[878,880,119],[884,891,118],[887,906,114],[889,915,111],[894,913,109],[891,911,105],[886,912,101],[895,918,98],[894,929,96],[210,904,94],[208,898,98],[211,884,101],[199,867,104],[209,851,109],[214,846,111],[216,848,114],[224,849,117],[251,842,120],[250,829,122],[271,810,125],[294,799,127],[323,796,129],[332,798,131],[365,804,132],[399,801,133],[414,786,135],[444,773,136],[489,766,136],[511,768,136],[553,778,136],[587,786,135],[607,785,136],[641,778,135],[664,772,133],[696,768,132],[720,773,131],[750,785,130],[774,802,126],[787,807,124],[808,801,123],[825,800,119],[835,797,118],[839,811,113],[856,826,110],[849,837,108],[865,844,105],[863,845,101],[851,840,98],[848,842,95],[254,826,95],[243,821,97],[249,805,100],[241,786,104],[249,771,108],[255,770,109],[265,767,114],[262,767,116],[283,756,120],[307,742,121],[320,727,123],[346,716,125],[375,713,127],[400,718,128],[424,721,129],[459,714,132],[477,704,132],[518,689,133],[543,685,133],[588,688,133],[610,698,132],[633,710,130],[666,713,128],[691,707,127],[722,699,126],[752,700,124],[759,710,122],[775,726,119],[794,738,117],[798,746,113],[810,744,110],[823,742,107],[816,744,104],[813,759,100],[808,774,97],[801,786,94],[295,737,94],[284,735,98],[279,734,100],[286,722,103],[287,702,107],[293,682,111],[304,671,113],[322,666,116],[325,668,118],[355,665,121],[377,655,123],[396,641,125],[433,624,127],[463,616,128],[499,622,127],[528,629,128],[549,634,128],[582,630,128],[620,625,126],[649,617,125],[669,615,125],[700,626,123],[717,640,120],[737,654,117],[751,658,115],[771,656,112],[776,657,108],[787,662,105],[788,673,103],[784,691,99],[771,703,96],[326,670,94],[315,652,97],[318,633,100],[320,621,104],[322,614,107],[337,614,110],[354,608,113],[365,594,116],[386,576,118],[415,559,120],[442,553,121],[478,552,123],[502,559,123],[533,560,124],[566,555,124],[601,548,123],[630,541,122],[660,543,120],[686,556,118],[697,572,115],[720,585,112],[736,589,109],[742,589,106],[741,586,104],[743,596,99],[742,610,96],[361,579,95],[357,560,99],[357,545,102],[358,538,106],[375,537,109],[391,530,112],[408,515,114],[430,495,117],[458,480,118],[496,474,119],[526,478,119],[562,486,119],[589,490,118],[616,488,117],[644,483,115],[670,483,112],[686,489,110],[697,505,107],[706,524,103],[710,538,99],[702,541,96],[394,502,97],[395,478,101],[396,456,105],[411,440,108],[435,437,110],[458,434,113],[489,430,114],[525,419,115],[553,407,115],[588,398,114],[615,405,112],[644,419,109],[662,436,106],[667,450,102],[666,453,99],[659,454,95],[436,412,96],[433,401,100],[439,390,105],[461,378,108],[492,361,110],[528,343,111],[565,334,110],[597,335,109],[619,350,106],[632,369,101],[625,383,97],[473,344,96],[470,328,101],[497,306,105],[538,285,106],[582,276,104],[587,280,98],[531,273,95]];
+/* ---------- one string of lights, wound round the tree from the foot to the star ---------- */
+const TURNS = 17, TOP = 0.955, FOOT = 0.03;
+const at = (a) => { const h = TOP - ((TOP - FOOT) * a) / (TURNS * 6.2832), r = (1 - h) * 0.5 + 0.012, x = r * Math.cos(a), z = r * Math.sin(a), f = 2800 / (3.2 + z); return { x: CX + x * f, y: 1040 - h * f * 0.985 - z * f * 0.15, z, h, s: f / 875 }; };
+let lights = [];
+// one light for every like, reply, mention and repost, evenly spaced along the string
+function wire(n) {
+  n = Math.max(240, Math.min(2600, n || 520)); lights = []; const step = []; let len = 0;
+  for (let a = 0; a < TURNS * 6.2832; a += 0.01) { len += ((1 - at(a).h) * 0.5 + 0.012) * 0.01; step.push([len, a]); }
+  let j = 0; for (let i = 0; i < n; i++) { const d = (len * (i + 0.5)) / n; while (step[j][0] < d) j++; const p = at(step[j][1]), v = rnd(), hot = p.h + (v - 0.5) * 0.35; lights.push({ ...p, c: v > 0.965 ? "#ff8a66" : hot > 0.66 ? "#ffe2a0" : hot > 0.46 ? "#d8f59a" : "#7ef0b4", r: (11 + p.h * 3) * p.s * Math.min(1.5, Math.max(0.85, Math.sqrt(1300 / n))), w: v * 6.3, a: p.z > 0.02 ? 0.28 : 1 }); }
+  lights.sort((a, b) => b.z - a.z);
+}
+wire(0);
+
 const glow = {};
 function light(x, y, r, c, a) {
   if (!glow[c]) { const k = (glow[c] = layer(64, 64)), q = k.getContext("2d"), d = q.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "#fff8e6"); d.addColorStop(0.1, c); d.addColorStop(0.28, c + "50"); d.addColorStop(1, c + "00"); q.fillStyle = d; q.fillRect(0, 0, 64, 64); }
@@ -31,19 +42,17 @@ function bake(p, i) { // one round ornament per person, painted once
   q.strokeStyle = "#f3cf82"; q.lineWidth = 5; q.beginPath(); q.arc(0, 0, r + 3, 0, 7); q.stroke();
 }
 function arrange(people) {
-  const n = people.length - 1, top = Math.max(1, people[1]?.n || 1);
-  people.forEach((p, i) => { p.size = i ? Math.max(n > 24 ? 32 : 38, 48 * Math.sqrt((p.n || 1) / top)) : 62; });
-  // pick the spacing whose last row comes out full
-  const rows = (roomy) => { const out = []; let i = 1, y = 322; while (i <= n) { const w = 74 + (y - 240) * 0.445, row = []; let used = 0; while (i <= n && (used + people[i].size * 2 * roomy + 8 <= w * 2 || !row.length)) { used += people[i].size * 2 * roomy + 8; row.push(people[i++]); } out.push({ row, w, y, fill: used / (w * 2) }); y += Math.max(...row.map((p) => p.size)) * 2 + 26; } return out; };
-  let best = rows(1.5); for (let k = 1; k < 1.9; k += 0.02) { const r = rows(k), score = (x) => (x.at(-1)?.fill || 0) - Math.abs((x.at(-1)?.y || 0) - 1010) / 260; if (score(r) > score(best)) best = r; }
-  const end = best.at(-1)?.y || 0, squeeze = end > 1035 ? 713 / (end - 322) : 1;
-  for (const { row, w, y } of best) { const total = row.reduce((z, p) => z + p.size * 2, 0), gap = Math.min(row.length > 1 ? (w * 2 - total) / row.length : 0, 90); let x = CX - (total + gap * row.length) / 2;
-    for (const p of row) { const z = p.size * 2 + gap; p.px = x + z / 2; p.py = 322 + (y - 322) * squeeze + (1 - ((p.px - CX) / w) ** 2) * 16 + ((people.indexOf(p) * 7) % 5) * 5 - 10; p.shrink = Math.sqrt(squeeze); x += z; } }
+  const n = people.length - 1, top = Math.max(1, people[1]?.n || 1), room = [];
+  people.forEach((p, i) => { p.size = i ? (n > 24 ? 27 : 34) + 9 * Math.sqrt((p.n || 1) / top) : 60; p.shrink = 1; });
+  // everyone hangs on the front of the string; wider turns hold more people
+  const ROW = [3, 5, 7, 9, 11, 13, 15, 17]; for (const k of ROW) room.push(1.06 - at((k + 0.75) * 6.2832 - 6.2832).h);
+  const sum = room.reduce((a, b) => a + b, 0); let i = 1, acc = 0;
+  room.forEach((w, k) => { acc += w; const end = Math.min(n, Math.round((n * acc) / sum)), c = end - i + 1; for (let m = 0; m < c; m++) { const edge = c < 3 ? 0.5 : k % 2 ? 0.76 : 0.88, u = c > 1 ? (m / (c - 1)) * 2 * edge - edge : 0, q = at(ROW[k] * 6.2832 - Math.acos(u)); Object.assign(people[i++], { px: q.x, py: q.y + 14 }); } });
   people.forEach((p, i) => { bake(p, i); p.img.onload = () => bake(p, i); });
 }
 const SHADE = (() => { const k = layer(128, 128), q = k.getContext("2d"), c = q.createRadialGradient(64, 64, 30, 64, 64, 64); c.addColorStop(0, "rgba(0,6,4,.6)"); c.addColorStop(1, "rgba(0,6,4,0)"); q.fillStyle = c; q.fillRect(0, 0, 128, 128); return k; })();
 let hover = -1;
-function spot(p, i) { return i ? { x: p.px, y: p.py, r: p.size * p.shrink } : { x: CX, y: 172, r: 62 }; }
+function spot(p, i) { return i ? { x: p.px, y: p.py, r: p.size * p.shrink } : { x: CX, y: 160, r: 58 }; }
 function person(p, i, q, t) {
   const k = i ? pop((t - 1.1 - ((q.y - 300) / 760) * 1.1 - (i % 5) * 0.05) / 0.45) : pop((t - 0.8) / 0.5); if (k <= 0) return;
   const d = q.r * ((SR * 2 + 20) / (SR * 2)) * k * (hover === i ? 1.14 : 1);
@@ -53,7 +62,7 @@ function person(p, i, q, t) {
     g.strokeStyle = "#d8b871"; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -d - 5, 4.5, 0, 7); g.stroke(); const c = g.createLinearGradient(-6, 0, 6, 0); c.addColorStop(0, "#8c6a2c"); c.addColorStop(0.4, "#f6dfa2"); c.addColorStop(1, "#8c6a2c"); g.fillStyle = c; g.fillRect(-6, -d - 2, 12, 8);
   }
   g.drawImage(p.disc, -d, -d, d * 2, d * 2);
-  if (p.n > 1) { const b = String(p.n), z = i ? Math.max(15, q.r * 0.4) : 25, w = z * 0.95 + b.length * z * 0.58; g.font = `600 ${z}px Inter, sans-serif`; g.fillStyle = i ? "#fbf6ea" : "#c8202f"; g.beginPath(); g.roundRect(q.r * 0.7 - w / 2, -q.r * 0.74 - z * 0.7, w, z * 1.4, z * 0.7); g.fill(); g.fillStyle = i ? "#12201a" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, q.r * 0.7, -q.r * 0.74 + 1); }
+  if (p.n && i) { g.font = "600 19px Inter, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#04060af0"; g.strokeText(p.n, 0, d + 9); g.fillStyle = "#ffe2a0"; g.fillText(p.n, 0, d + 9); }
   g.restore();
 }
 function plate(x, y, text, size) {
@@ -62,7 +71,7 @@ function plate(x, y, text, size) {
 }
 function star(t) {
   const s = pop((t - 0.5) / 0.6); if (s <= 0) return;
-  const x = CX, y = 172, R = (state.people.length ? 120 : 70) * s;
+  const x = CX, y = 160, R = (state.people.length ? 112 : 66) * s;
   g.globalCompositeOperation = "lighter"; light(x, y, R * 3, "#ffc65c", 0.55 + 0.08 * Math.sin(t * 2)); g.globalCompositeOperation = "source-over";
   for (let k = 0; k < 10; k++) {
     const q = (n) => { const a = -Math.PI / 2 + (n * Math.PI) / 5, d = n % 2 ? R * 0.56 : R; return [x + d * Math.cos(a), y + d * Math.sin(a)]; };
@@ -92,18 +101,18 @@ const near = drops(80), far = drops(80), sky = drops(90), sn = $("snow"), s2 = s
 /* ---------- frame ---------- */
 let spots = [];
 function draw(t) {
-  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = "#0b1628"; g.fillRect(0, 0, W, H);
-  if (nightPic.naturalWidth) g.drawImage(nightPic, 0, 0, W, H);
-  fall(g, far, W, H, t, 0.35); if (fir.naturalWidth) g.drawImage(fir, 0, 0, W, H);
-  // the lamps come on from the foot of the tree to the top
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = "#040608"; g.fillRect(0, 0, W, H);
+  if (pine.naturalWidth) { g.globalAlpha = ease(t / 1.2); g.drawImage(pine, 0, 0, W, H); g.globalAlpha = 1; }
+  fall(g, far, W, H, t, 0.45);
+  // the string lights up from the foot to the star
   g.globalCompositeOperation = "lighter";
-  LAMPS.forEach(([x, y, z], i) => { const k = ease((t - 0.2 - (1100 - y) / 900) / 0.35); if (k) light(x, y, 11 + z * 0.075, "#ffb84d", k * (0.8 + 0.2 * Math.sin(t * 1.5 + i * 2.4))); });
+  for (const l of lights) { const k = ease((t - 0.2 - l.h * 1.8) / 0.35); if (k) light(l.x, l.y, l.r, l.c, l.a * k * (0.82 + 0.18 * Math.sin(t * 1.6 + l.w))); }
   g.globalCompositeOperation = "source-over"; star(t);
   spots = state.people.map((p, i) => ({ p, i, q: spot(p, i) })); for (let i = spots.length - 1; i >= 0; i--) if (i !== hover) person(spots[i].p, i, spots[i].q, t); if (spots[hover]) person(spots[hover].p, hover, spots[hover].q, t);
-  if (spots[0] && t > 1.2) plate(CX, 262, `@${spots[0].p.name}`, 23);
+  if (spots[0] && t > 1.2) plate(CX, 256, `@${spots[0].p.name}${spots[0].p.n ? ` \u00b7 ${spots[0].p.n}` : ""}`, 22);
   if (!posing && spots[hover]) { const { p, q } = spots[hover]; plate(q.x, q.y + q.r + 26, `@${p.name}${p.n ? ` \u00b7 ${p.n} ${p.n === 1 ? "time" : "times"} this week` : ""}`, 25); }
-  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fbf6ea"; g.font = '500 92px "Cormorant Garamond", Georgia, serif'; g.fillText("Merry Christmas", CX, 1264);
-  g.fillStyle = "#c4d2e0"; g.font = "400 25px Inter, sans-serif"; g.fillText(state.who ? `@${state.who}${state.note ? " \u00b7 " + state.note : ""}` : "whoever talks to you most gets the star", CX, 1310);
+  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fbf6ea"; g.font = '500 92px "Cormorant Garamond", Georgia, serif'; g.fillText("Merry Christmas", CX, 1246);
+  g.fillStyle = "#c4d2e0"; g.font = "400 25px Inter, sans-serif"; g.fillText(state.who ? `@${state.who}${state.note ? " \u00b7 " + state.note : ""}` : "one light for every reply", CX, 1298);
   if (!posing) fall(g, near, W, H, t, 0.6);
 }
 const tick = (now) => { draw(still ? 30 : (now - born) / 1000); requestAnimationFrame(tick); };
@@ -131,8 +140,8 @@ function link() {
   history.replaceState(null, "", "?" + q.toString().replace(/%2C/g, ",").replace(/%7E/g, "~").replace(/%2F/g, "/"));
 }
 function owner(who, total, pic) {
-  const [posts, folk] = (total || "").split("-").map(Number);
-  state = { who, people: [], total: posts && folk ? total : "", note: posts && folk ? `${posts} replies and mentions from ${folk} people, last 7 days` : "" };
+  const [n, what] = (total || "").split("-"), posts = +n, kind = what === "all" ? "likes, replies and reposts" : "replies and mentions";
+  state = { who, people: [], total: posts ? total : "", note: posts ? `${posts.toLocaleString("en-US")} ${kind} this week, one light for each` : "" }; wire(posts);
   $("who").value = who; $("mine").textContent = "@" + who; $("me").hidden = false; $("me").onerror = () => ($("me").hidden = true); $("me").src = pic || `https://unavatar.io/x/${who}`;
 }
 async function decorate(who, entries = [], total = "", home = false) {
@@ -141,7 +150,7 @@ async function decorate(who, entries = [], total = "", home = false) {
   show([]); link(); say("Counting your last 7 days\u2026");
   try {
     const mine = who.toLowerCase() === EXAMPLE, file = () => fetch(`${EXAMPLE}.json`); let r = home ? await file() : await fetch(`${API}?handle=${who}`); if (!r.ok && mine) r = await file(); if (!r.ok) throw r; const d = await r.json(); if (id !== job) return;
-    owner(who, `${d.posts}-${d.from}`); state.counted = true; show(d.people.slice(0, MAX).map((p) => human([p.handle, p.avatar, p.count].join("~")))); born = performance.now(); if (!home) link();
+    owner(who, d.total ? `${d.total}-all` : `${d.posts}-talk`); state.counted = true; show(d.people.slice(0, MAX).map((p) => human([p.handle, p.avatar, p.count].join("~")))); born = performance.now(); if (!home) link();
     say(d.people.length ? `${state.note}. Your top ${Math.min(MAX, d.people.length)} are on the tree.` : "Nobody replied to or mentioned you in the last 7 days. Add your people yourself.");
     if (!d.people.length) $("add").hidden = false;
   } catch { if (id === job) { $("add").hidden = false; say(""); $("friend").focus(); } }
@@ -191,5 +200,5 @@ $("vid").onclick = () => {
 requestAnimationFrame(tick); requestAnimationFrame(page);
 const q = new URLSearchParams(location.search), who = clean(q.get("x") || "");
 const ENTRY = /^\w{1,15}(~(\d+\/[\w-]+\.(jpg|jpeg|png))?(~\d{1,4})?)?$/i;
-if (HANDLE.test(who)) decorate(who, (q.get("p") || "").split(",").filter((e) => ENTRY.test(e)).slice(0, MAX), /^\d+-\d+$/.test(q.get("t") || "") ? q.get("t") : "");
+if (HANDLE.test(who)) decorate(who, (q.get("p") || "").split(",").filter((e) => ENTRY.test(e)).slice(0, MAX), /^\d+-(all|talk)$/.test(q.get("t") || "") ? q.get("t") : "");
 else { decorate(EXAMPLE, [], "", true); history.replaceState(null, "", location.pathname); $("who").value = ""; }
