@@ -41,6 +41,7 @@ function arrange(people) {
     for (const p of row) { const z = p.size * 2 + gap; p.px = x + z / 2; p.py = 322 + (y - 322) * squeeze + (1 - ((p.px - CX) / w) ** 2) * 16 + ((people.indexOf(p) * 7) % 5) * 5 - 10; p.shrink = Math.sqrt(squeeze); x += z; } }
   people.forEach((p, i) => { bake(p, i); p.img.onload = () => bake(p, i); });
 }
+const SHADE = (() => { const k = layer(128, 128), q = k.getContext("2d"), c = q.createRadialGradient(64, 64, 30, 64, 64, 64); c.addColorStop(0, "rgba(0,6,4,.6)"); c.addColorStop(1, "rgba(0,6,4,0)"); q.fillStyle = c; q.fillRect(0, 0, 128, 128); return k; })();
 let hover = -1;
 function spot(p, i) { return i ? { x: p.px, y: p.py, r: p.size * p.shrink } : { x: CX, y: 172, r: 62 }; }
 function person(p, i, q, t) {
@@ -48,7 +49,7 @@ function person(p, i, q, t) {
   const d = q.r * ((SR * 2 + 20) / (SR * 2)) * k * (hover === i ? 1.14 : 1);
   g.save(); g.translate(q.x, q.y - q.r - 16); if (i && !posing && !still) g.rotate(Math.sin(t * 1.1 + i * 2.1) * 0.022); g.translate(0, q.r + 16);
   if (i) {
-    g.fillStyle = "rgba(0,6,4,.5)"; g.filter = "blur(7px)"; g.beginPath(); g.ellipse(5, 9, d * 0.92, d * 0.92, 0, 0, 7); g.fill(); g.filter = "none";
+    g.drawImage(SHADE, 5 - d * 1.25, 9 - d * 1.25, d * 2.5, d * 2.5);
     g.strokeStyle = "#d8b871"; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -d - 5, 4.5, 0, 7); g.stroke(); const c = g.createLinearGradient(-6, 0, 6, 0); c.addColorStop(0, "#8c6a2c"); c.addColorStop(0.4, "#f6dfa2"); c.addColorStop(1, "#8c6a2c"); g.fillStyle = c; g.fillRect(-6, -d - 2, 12, 8);
   }
   g.drawImage(p.disc, -d, -d, d * 2, d * 2);
