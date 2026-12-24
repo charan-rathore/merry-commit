@@ -76,7 +76,7 @@ function tag(x, y, text) {
 
 /* ---------- Santa ---------- */
 // reindeer pull him on the GitHub tree, a team of robins on the X tree
-const sprites = { gh: new Image(), x: new Image() }; sprites.gh.src = "santa.png"; sprites.x.src = "santa-x.png";
+const sprites = { gh: new Image(), x: new Image() }; sprites.gh.src = "santa.png"; sprites.x.src = "santa-x.png?v=7";
 let posing = false;
 function santa(t) {
   const sprite = sprites[mode] || sprites.gh;
