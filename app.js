@@ -84,10 +84,62 @@ function santa(t) {
   g.drawImage(sprite, 0, frame * fh, fw, fh, at(0) - fw / 2, at(1) - fh / 2 + Math.sin(t * 3.2) * 7, fw, fh);
 }
 
+/* ---------- the git tree: one command per branch, one light per day ---------- */
+const CMDS = ["git init","git add .","git commit -m 'wip'","git push origin sleigh","gh pr create --title 'presents'",
+  "LGTM · 2 approvals · checks passed","git blame elves.py  # oh. it was me","CONFLICT (content): merge nice_list.csv",
+  "git rebase -i naughty..nice  # 47 commits, pray","git stash push -m 'presents, do not peek' ; git status",
+  "git revert HEAD~1  # the coal was a mistake ; git log","git push --force  # never on christmas eve ; git reflog",
+  "git checkout -b new-year-resolutions ; git branch -D old-me","git commit --amend --no-edit  # nobody has to know ; git push"];
+const HUES = ["#7ee2a0", "#ffd98a", "#ff8a80", "#8cc8ff"];
+const rowY = (i) => 205 + i * 47.5;
+const half = (y) => 44 + ((y - 180) / 690) * 410;
+const MONO = '500 25px "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace';
+function lightString(t) {
+  const days = state.days.length ? state.days : Array.from({ length: 365 }, () => ({ level: 0 }));
+  g.globalCompositeOperation = "lighter";
+  days.forEach((d, i) => {
+    const u = i / Math.max(1, days.length - 1), k = ease((t - 0.3 - u * 1.9) / 0.4); if (!k) return;
+    const y = 872 - u * 680, s = (u * 15) % 2, x = W / 2 + half(y) * 1.04 * (s < 1 ? s * 2 - 1 : 3 - s * 2);
+    if (!d.level) { g.fillStyle = "#1d5b3a"; g.globalAlpha = 0.7 * k; g.beginPath(); g.arc(x, y + 22, 2.4, 0, 7); g.fill(); g.globalAlpha = 1; return; }
+    light(x, y + 22, 2.6 + d.level * 0.9, ["", "#4fd675", "#c8f56a", "#ffd166", "#ff7a5c"][d.level], k * (0.7 + 0.3 * Math.sin(t * 3 + i * 1.7)));
+  });
+  g.globalCompositeOperation = "source-over";
+}
+function commandTree(t) {
+  lightString(t);
+  g.font = MONO; g.textBaseline = "middle"; g.textAlign = "left";
+  CMDS.forEach((line, i) => {
+    const n = Math.floor(clamp((t - 0.25 - i * 0.13) / 0.5) * line.length); if (!n) return;
+    const y = rowY(i), shown = line.slice(0, n), hash = shown.indexOf("#");
+    let x = W / 2 - g.measureText(line).width / 2;
+    const parts = (hash < 0 ? shown : shown.slice(0, hash)).split(" ");
+    parts.forEach((word, j) => {
+      const c = /^(git|gh)$/.test(word) ? "#f3efe6" : /^CONFLICT|--force|HEAD/.test(word) ? "#ff8a80" : /^LGTM$/.test(word) ? "#7ee2a0" : j < 2 ? HUES[(i + j) % 4] : "#c5cede";
+      g.lineWidth = 7; g.strokeStyle = "#04060a"; g.strokeText(word, x, y); g.fillStyle = c; g.fillText(word, x, y);
+      x += g.measureText(word + " ").width;
+    });
+    if (hash >= 0) { const c = shown.slice(hash); g.strokeText(c, x, y); g.fillStyle = "#79849a"; g.fillText(c, x, y); }
+  });
+  g.fillStyle = "#4a2c18"; g.fillRect(W / 2 - 26, 912, 52, 42);
+  const cmd = '$ git commit -m "merry christmas"', n = Math.floor(clamp((t - 2.3) / 1.4) * cmd.length);
+  g.font = '500 28px "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace';
+  const w = g.measureText(cmd).width; g.fillStyle = "#e8edf5"; g.fillText(cmd.slice(0, n), W / 2 - w / 2, 988);
+  if (n && (n < cmd.length || Math.floor(t * 2) % 2 === 0)) g.fillRect(W / 2 - w / 2 + g.measureText(cmd.slice(0, n)).width + 3, 973, 13, 30);
+}
+// GitHub people hang from the branch tips, so they never cover a command
+function tip(i) {
+  if (i === 0) return { x: W / 2, y: 110, r: 46 };
+  const row = 14 - Math.floor((i - 1) / 2) * 2, y = rowY(row) - 2;
+  return { x: W / 2 + (i % 2 ? -1 : 1) * Math.min(W / 2 - 34, half(y) + 66), y, r: 27 };
+}
+const spot = (i, rot) => (mode === "gh" ? tip(i) : place(i, rot));
+
 /* ---------- frame ---------- */
 function draw(t) {
   g.clearRect(0, 0, W, H); g.fillStyle = "#04060a"; g.fillRect(0, 0, W, H);
   const rot = still ? 0.6 : t * 0.22;
+  if (mode === "gh") commandTree(t);
+  else {
   g.fillStyle = "#4a2c18"; g.fillRect(W / 2 - 22, 915, 44, 62);
   for (const n of needles) {
     const k = ease((t - n.h * 1.5) / 0.9); if (!k) continue;
@@ -110,14 +162,16 @@ function draw(t) {
     light(q.x, q.y, 5 * q.s, b.c, k * (q.z < 0 ? 0.85 : 0.3) * (0.75 + 0.25 * Math.sin(t * 2.6 + i)));
   });
   g.globalCompositeOperation = "source-over";
+  }
   const sk = ease((t - 2.1) / 0.6), people = state.people;
-  if (sk) star(W / 2, 140, (people.length ? 100 : 46) * pop(sk), sk);
-  people.forEach((p, i) => drawPerson(p, place(i, rot), (t - 2.4 - (people.length - 1 - i) * 0.16) / 0.45));
+  const sy = mode === "gh" ? 110 : 140;
+  if (sk) star(W / 2, sy, (people.length ? (mode === "gh" ? 82 : 100) : 52) * pop(sk), sk);
+  people.forEach((p, i) => drawPerson(p, spot(i, rot), (t - 2.4 - (people.length - 1 - i) * 0.16) / 0.45));
   santa(still ? 0 : t);
   // each person gets their wish in turn
   const start = 2.4 + people.length * 0.16 + 0.4;
   if (people.length && t > start) {
-    const i = Math.floor((t - start) / 1.6) % people.length, q = place(i, rot);
+    const i = Math.floor((t - start) / 1.6) % people.length, q = spot(i, rot);
     g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, q.r + 11, 0, 7); g.stroke();
     tag(q.x, q.y + q.r + 42, `merry christmas, @${people[i].name}`);
   }
@@ -165,7 +219,11 @@ function githubCircle(events, me, days) {
   return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([login]) => login);
 }
 const ghPerson = (login) => ({ name: login, img: face(`https://avatars.githubusercontent.com/${login}?s=160`), url: `?u=${login}` });
-const xPerson = (h, avatar) => ({ name: h, img: face(avatar || `https://unavatar.io/x/${h}`), url: `https://x.com/${h}` });
+const ENTRY = /^\w{1,15}(~\d+\/[\w-]+\.(jpg|jpeg|png))?$/i;
+function xPerson(entry, avatar) {
+  const [h, pic] = entry.split("~");
+  return { name: h, img: face(avatar || (pic ? `https://pbs.twimg.com/profile_images/${pic.replace(/\.(\w+)$/, "_400x400.$1")}` : `https://unavatar.io/x/${h}`)), url: `https://x.com/${h}` };
+}
 
 function show(people) {
   state.people = people;
@@ -195,7 +253,7 @@ async function growGitHub(who, id) {
 }
 async function growX(who, id, manual) {
   const hang = (list) => { show(list.map((h) => xPerson(h))); born = performance.now(); say(`${list.length} of your people are on the tree.`); };
-  if (manual.length) { $("manual").hidden = false; $("people").value = manual.map((h) => "@" + h).join(", "); return hang(manual); }
+  if (manual.length) { $("manual").hidden = false; $("people").value = manual.map((h) => "@" + h.split("~")[0]).join(", "); return hang(manual); }
   say("Looking through the last 7 days…");
   try {
     const d = await json(`/api/circle?handle=${who}`);
@@ -221,7 +279,7 @@ function load(who, manual = []) {
   $("who").value = who; $("clear").hidden = false; $("manual").hidden = true; $("gifts").textContent = "";
   state = { who, people: [], days: [], note: "" }; show([]);
   const q = new URLSearchParams(mode === "gh" ? { u: who } : manual.length ? { x: who, p: manual.join(",") } : { x: who });
-  history.replaceState(null, "", "?" + q.toString().replace(/%2C/g, ","));
+  history.replaceState(null, "", "?" + q.toString().replace(/%2C/g, ",").replace(/%7E/g, "~").replace(/%2F/g, "/"));
   born = performance.now();
   mode === "gh" ? growGitHub(who, id) : growX(who, id, manual);
 }
@@ -254,7 +312,7 @@ $("clear").onclick = () => { $("who").value = ""; $("clear").hidden = true; $("w
 for (const b of $("examples").querySelectorAll("button")) b.onclick = () => load(b.textContent);
 cv.onclick = (e) => {
   const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * W) / r.width, y = ((e.clientY - r.top) * H) / r.height;
-  const i = state.people.findIndex((_, i) => { const q = place(i, 0); return Math.hypot(q.x - x, q.y - y) < q.r + 10; });
+  const i = state.people.findIndex((_, i) => { const q = spot(i, 0); return Math.hypot(q.x - x, q.y - y) < q.r + 10; });
   if (i < 0) return;
   mode === "gh" ? load(state.people[i].name) : window.open(state.people[i].url, "_blank", "noopener");
 };
@@ -288,7 +346,8 @@ $("vid").onclick = () => {
 };
 
 /* ---------- start ---------- */
-requestAnimationFrame(tick); requestAnimationFrame(snow);
+window.film = (t, days, who, note) => { state = { who, people: [], days, note }; mode = "gh"; draw(t); return cv.toDataURL("image/jpeg", 0.93); };
+if (!location.hash.includes("film")) { requestAnimationFrame(tick); requestAnimationFrame(snow); }
 const q = new URLSearchParams(location.search);
-if (q.get("x")) { setMode("x"); load(q.get("x"), (q.get("p") || "").split(",").filter((h) => /^\w{1,15}$/.test(h)).slice(0, 15)); }
+if (q.get("x")) { setMode("x"); load(q.get("x"), (q.get("p") || "").split(",").filter((h) => ENTRY.test(h)).slice(0, 15)); }
 else { setMode("gh"); load(q.get("u") || "charan-rathore"); }
