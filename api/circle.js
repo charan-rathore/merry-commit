@@ -59,5 +59,5 @@ export function count(posts, handle) {
     one.count++; one.last = Math.max(one.last, p.createdUtc); people.set(id, one);
   }
   const ranked = [...people.values()].sort((a, b) => b.count - a.count || b.last - a.last); // ties: whoever spoke last
-  return { posts: ranked.reduce((n, p) => n + p.count, 0), from: ranked.length, people: ranked.slice(0, 15).map(({ last, ...p }) => p) };
+  return { posts: ranked.reduce((n, p) => n + p.count, 0), from: ranked.length, people: ranked.slice(0, 150).map(({ last, ...p }) => p) };
 }
