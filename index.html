@@ -1,119 +1,59 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Merry Commit: your GitHub year as a Christmas tree</title>
-<meta name="description" content="Type a GitHub username and watch 2026 turn into a Christmas tree. One light for every day.">
+<title>Merry Commit: a Christmas tree of your people</title>
+<meta name="description" content="Grow a Christmas tree from your GitHub or X week. The people you talked with most hang on it.">
 <meta property="og:title" content="Merry Commit">
-<meta property="og:description" content="Your GitHub year as a Christmas tree. One light for every day.">
+<meta property="og:description" content="A Christmas tree of your people. The one you talked with most sits on the star.">
 <meta property="og:image" content="https://raw.githubusercontent.com/charan-rathore/merry-commit/main/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<style>
-*{box-sizing:border-box;margin:0}
-html,body{background:#04060a;color:#eef1f5;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;min-height:100%}
-main{max-width:760px;margin:0 auto;padding:28px 18px 60px;text-align:center}
-h1{font-size:34px;letter-spacing:-.02em;color:#ffdc8c}
-p.sub{color:#9aa3b2;margin:6px 0 18px}
-form,.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-input,button,a.btn{font:inherit;border-radius:999px;padding:12px 20px;border:0}
-input{background:#121821;color:#fff;width:260px}
-button,a.btn{background:#eef1f5;color:#05070b;font-weight:600;cursor:pointer;text-decoration:none}
-.ghost{background:#161d28!important;color:#eef1f5!important}
-canvas{width:100%;aspect-ratio:1;display:block;margin:14px 0;border-radius:18px}
-#status{min-height:24px;color:#ffb4a8}
-#stats{color:#cfd5df;margin-bottom:16px}
-#gifts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0 20px}
-.gift{display:block;width:86px;color:#cfd5df;text-decoration:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gift span{display:block;position:relative;width:64px;height:64px;margin:0 auto 6px;border-radius:10px;background:#c8102e;padding:8px}
-.gift span::before,.gift span::after{content:"";position:absolute;background:#ffd24a}
-.gift span::before{left:29px;top:0;width:6px;height:64px}.gift span::after{top:29px;left:0;height:6px;width:64px}
-.gift img{position:relative;z-index:1;width:48px;height:48px;border-radius:50%}
-h2{font-size:19px;margin-top:30px}
-footer{margin-top:40px;color:#7c8696;font-size:13px}footer a{color:#b9c2d0}
-</style></head><body><main>
-<h1>Merry Commit</h1>
-<p class="sub">Your GitHub year as a Christmas tree. One light for every day.</p>
-<form id="f"><input id="u" aria-label="GitHub username" placeholder="your github username" maxlength="39" autocomplete="off" spellcheck="false"><button>Grow my tree</button></form>
-<canvas id="c" width="1080" height="1080" role="img" aria-label="Christmas tree made from a GitHub contribution calendar"></canvas>
-<div id="status" role="status"></div><div id="stats"></div>
-<div class="row"><button id="share">Post my tree</button><button id="png" class="ghost">Save picture</button><button id="vid" class="ghost">Save 7s video</button></div>
-<h2 id="gh">Gifts under this tree</h2><div id="gifts"></div>
-<div class="row"><a class="btn" id="give" target="_blank" rel="noopener">Leave a gift</a><a class="btn ghost" id="follow" target="_blank" rel="noopener">Follow on GitHub</a></div>
-<p class="sub" style="margin-top:8px">A gift opens a short GitHub issue. Press submit and your avatar appears under the tree, linked to your profile.</p>
-<footer>Calendar data from github-contributions-api.jogruber.de. Public activity only.<br>Made by <a href="https://x.com/huesofbanter">@huesofbanter</a>, who also builds <a href="https://github.com/charan-rathore/IntelliRAG">IntelliRAG</a>. <a href="https://github.com/charan-rathore/merry-commit">Source</a></footer>
-</main><script>
-const REPO="charan-rathore/merry-commit",HOME="charan-rathore",YEAR=2026,DUR=7;
-const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d");
-const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let user=HOME,days=[],total=0,t0=performance.now(),req=0;
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const needles=Array.from({length:2600},()=>{const h=1-Math.sqrt(rnd()),tier=(h*7)%1;return[(1-h)*.5*(.7+.45*(1-tier))*(.35+.65*Math.pow(rnd(),.4)),rnd()*6.283,h]});
-const flakes=Array.from({length:420},(_,i)=>({x:rnd()*1080,y:rnd()*1080,r:i<300?1.4:i<400?3:6,a:i<300?.45:i<400?.6:.3,v:i<300?1:i<400?2:3,p:rnd()*6.3}));
-function glow(color){const s=document.createElement("canvas");s.width=s.height=64;const c=s.getContext("2d"),r=c.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,color);r.addColorStop(.28,color);r.addColorStop(.42,color+"55");r.addColorStop(1,color+"00");c.fillStyle=r;c.fillRect(0,0,64,64);return s}
-const LIT=["#2f5d50","#4fd675","#c8f56a","#ffd166","#ff7a5c"].map(glow),NEEDLE=glow("#1d7a4a");
-const santa=new Image();santa.src="santa.png";
-function proj(r,th,y){const x=r*Math.cos(th),z=r*Math.sin(th),f=2500/(3.2+z);return[540+x*f,862-y*f*.92+z*f*.16,f/780,z]}
-function dot(img,x,y,r,a){g.globalAlpha=a;g.drawImage(img,x-r*2.3,y-r*2.3,r*4.6,r*4.6)}
-const bez=(k,p)=>{const u=1-k;return[0,1].map(i=>u*u*u*p[0][i]+3*u*u*k*p[1][i]+3*u*k*k*p[2][i]+k*k*k*p[3][i])};
-function draw(t){
- g.globalCompositeOperation="source-over";g.globalAlpha=1;g.fillStyle="#04060a";g.fillRect(0,0,1080,1080);
- const rot=t/DUR*6.283,grow=calm?1:Math.min(1,(performance.now()-t0)/2200);
- g.globalCompositeOperation="lighter";
- for(const n of needles){const[x,y,s,z]=proj(n[0],n[1]+rot,n[2]);dot(NEEDLE,x,y,2.7*s,.34*(.7+.6*(.5-z)))}
- const last=Math.max(1,days.length-1);
- days.forEach((d,i)=>{const u=i/last;if(u>grow)return;const[x,y,s,z]=proj(.5*(1-u)+.035,u*69.1+rot,u*.97);
-  const l=d.level,tw=.8+.2*Math.sin(6.283*3*t/DUR+i*1.7);
-  dot(LIT[l],x,y,[3,5.6,6.8,8,9.2][l]*s,(l?1:.55)*tw*(z<.12?1:.6))});
- g.globalCompositeOperation="source-over";g.globalAlpha=1;
- if(grow>.95){const[x,y]=proj(0,0,1);g.save();g.translate(x,y-28);g.shadowColor="#ffd27a";g.shadowBlur=45;g.fillStyle="#fff0c2";g.beginPath();
-  for(let k=0;k<10;k++){const a=-1.5708+k*.6283,R=k%2?15:34;g.lineTo(R*Math.cos(a),R*Math.sin(a))}g.fill();g.restore()}
- g.fillStyle="#e1ecff";for(const f of flakes){g.globalAlpha=f.a;g.beginPath();g.arc(f.x+Math.sin(6.283*f.v*t/DUR+f.p)*9*f.v,(f.y+f.v*1080*t/DUR)%1080,f.r,0,7);g.fill()}
- g.globalAlpha=1;
- const k=(t-1.2)/4.6;if(k>0&&k<1&&santa.complete&&santa.width){const P=[[-330,640],[260,240],[700,560],[1420,110]],a=bez(k,P),b=bez(Math.min(1,k+.01),P);
-  g.save();g.translate(a[0],a[1]+Math.sin(t*9)*5);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])*.75);g.drawImage(santa,-258,-102,517,204);g.restore();
-  g.fillStyle="#ffd98a";for(let j=1;j<46;j++){const kk=k-j*.006-.045;if(kk<=0)break;const q=bez(kk,P),f=1-j/46;g.globalAlpha=f;g.beginPath();g.arc(q[0]+Math.sin(j*7.3+t*11)*9,q[1]+26+Math.cos(j*5.1+t*9)*9,4*f,0,7);g.fill()}g.globalAlpha=1}
- g.textAlign="center";g.shadowColor="#000";g.shadowBlur=14;g.fillStyle="#ffdc8c";g.font="800 78px -apple-system,Inter,sans-serif";g.fillText("merry christmas",540,956);
- if(days.length){g.fillStyle="#e3e7ee";g.font="32px -apple-system,Inter,sans-serif";g.fillText(`@${user} · ${total.toLocaleString("en-US")} contributions in ${YEAR}`,540,1012)}
- g.shadowBlur=0}
-let start=performance.now();
-(function loop(now){draw(calm?4:(((now||start)-start)/1000)%DUR);requestAnimationFrame(loop)})();
-function streak(){let best=0,cur=0;for(const d of days){cur=d.count?cur+1:0;best=Math.max(best,cur)}return best}
-async function load(name){
- const id=++req;$("status").textContent="Growing…";
- try{const r=await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(name)}?y=${YEAR}`);
-  if(id!==req)return;
-  if(r.status===404)throw new Error(`No GitHub user called "${name}". Check the spelling.`);
-  if(!r.ok)throw new Error("The calendar service is busy. Try again in a minute.");
-  const j=await r.json();if(id!==req)return;
-  const today=new Date().toISOString().slice(0,10);
-  const list=j.contributions.filter(d=>d.date.startsWith(String(YEAR))&&d.date<=today).sort((a,b)=>a.date.localeCompare(b.date));
-  user=name;days=list;total=list.reduce((s,d)=>s+d.count,0);t0=performance.now();
-  const best=list.reduce((m,d)=>d.count>m.count?d:m,{count:0,date:""});
-  $("status").textContent="";
-  $("stats").textContent=total?`${list.filter(d=>d.count).length} active days · longest streak ${streak()} · biggest day ${best.count}`:"A quiet year. The tree is still yours.";
-  history.replaceState(null,"",`?u=${encodeURIComponent(name)}`);$("u").value=name;
-  $("gh").textContent=`Gifts under @${name}'s tree`;
-  $("give").href=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent("gift for @"+name)}&body=${encodeURIComponent("Merry Christmas! Press submit to put your gift under the tree.")}`;
-  $("follow").href=`https://github.com/${encodeURIComponent(name)}`;$("follow").textContent=`Follow @${name}`;
-  gifts(name,id);
- }catch(e){if(id===req)$("status").textContent=e instanceof TypeError?"Could not reach the calendar service. Check your connection.":e.message}}
-let issues;
-async function gifts(name,id){
- const box=$("gifts");box.textContent="Looking…";
- try{issues=issues||await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=100`).then(r=>{if(!r.ok)throw 0;return r.json()});
-  if(id!==req)return;const seen=new Set();box.textContent="";
-  for(const i of issues){if(i.pull_request||i.title.trim().toLowerCase()!==`gift for @${name}`.toLowerCase()||seen.has(i.user.login))continue;seen.add(i.user.login);
-   const a=document.createElement("a");a.className="gift";a.href=`?u=${encodeURIComponent(i.user.login)}`;a.title=`See @${i.user.login}'s tree`;
-   const s=document.createElement("span"),im=document.createElement("img");im.src=i.user.avatar_url;im.alt="";s.append(im);a.append(s,"@"+i.user.login);box.append(a)}
-  if(!seen.size)box.textContent="No gifts yet. Be the first.";
- }catch{issues=undefined;if(id===req)box.textContent="Gifts could not load right now. Try again in a few minutes."}}
-$("f").onsubmit=e=>{e.preventDefault();const n=$("u").value.trim().replace(/^@/,"");
- if(!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(n)){$("status").textContent="That does not look like a GitHub username.";return}load(n)};
-$("share").onclick=()=>{const url=`https://${REPO.split("/")[0]}.github.io/${REPO.split("/")[1]}/?u=${user}`;
- window.open(`https://x.com/intent/post?text=${encodeURIComponent("my 2026 on github, as a christmas tree. show me yours")}&url=${encodeURIComponent(url)}`,"_blank","noopener")};
-function save(blob,ext){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`merry-commit-${user}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$("png").onclick=()=>cv.toBlob(b=>save(b,"png"));
-$("vid").onclick=()=>{if(!window.MediaRecorder||!cv.captureStream){$("status").textContent="This browser cannot record video. Save the picture instead.";return}
- const type=["video/mp4","video/webm"].find(m=>MediaRecorder.isTypeSupported(m)),parts=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});
- rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>{save(new Blob(parts,{type}),type.includes("mp4")?"mp4":"webm");$("vid").disabled=false;$("status").textContent=type.includes("mp4")?"":"Saved as WebM. X needs MP4, so use Chrome or Safari for posting."};
- $("vid").disabled=true;$("status").textContent="Recording 7 seconds…";start=performance.now();rec.start();setTimeout(()=>rec.stop(),DUR*1000)};
-load(new URLSearchParams(location.search).get("u")?.replace(/[^a-z\d-]/gi,"")||HOME);
-</script></body></html>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2l9 12h-4l7 9H4l7-9H7z' fill='%232fbf66'/><rect x='13' y='23' width='6' height='7' fill='%237a4a26'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <section class="panel">
+    <h1>Merry <em>Commit</em></h1>
+    <p class="lede">A Christmas tree made of your week. Whoever you talked with most sits on the star.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-gh" aria-selected="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</button>
+      <button role="tab" id="t-x" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X</button>
+    </div>
+    <form id="f" autocomplete="off">
+      <div class="field">
+        <input id="who" spellcheck="false" autocapitalize="off" placeholder="your GitHub username" aria-label="Your username">
+        <button type="button" id="clear" aria-label="Clear" hidden>&times;</button>
+      </div>
+      <button class="go">Grow</button>
+    </form>
+    <p class="examples" id="examples">Try <button type="button">sindresorhus</button> <button type="button">torvalds</button> <button type="button">charan-rathore</button></p>
+    <p id="status" role="status"></p>
+    <form id="manual" hidden autocomplete="off">
+      <label for="people">Add your people, closest first</label>
+      <div class="field"><input id="people" spellcheck="false" placeholder="@friend, @another, @one_more"></div>
+      <button class="go">Hang them</button>
+    </form>
+    <div class="actions" id="actions">
+      <button id="share" class="primary">Post my tree</button>
+      <button id="vid">Save video</button>
+      <button id="png">Save picture</button>
+      <button id="sound" aria-pressed="false">Sound off</button>
+    </div>
+    <div class="circle" id="circle"></div>
+    <div class="gifts" id="giftbox">
+      <div id="gifts"></div>
+      <a id="give" target="_blank" rel="noopener">Leave a gift under this tree</a>
+    </div>
+    <footer>Public activity only. Made by <a href="https://x.com/huesofbanter">@huesofbanter</a>, who also builds <a href="https://github.com/charan-rathore/IntelliRAG">IntelliRAG</a>. <a href="https://github.com/charan-rathore/merry-commit">Source</a></footer>
+  </section>
+  <section class="stage"><canvas id="c" width="1080" height="1180" aria-label="Your Christmas tree"></canvas></section>
+</main>
+<audio id="music" src="jingle.m4a" loop preload="auto"></audio>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+"use strict";
+const REPO = "charan-rathore/merry-commit", YEAR = 2026;
+const $ = (id) => document.getElementById(id);
+const cv = $("c"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let mode = "gh", state = { who: "", people: [], days: [], note: "" }, born = performance.now(), loadId = 0;
+
+/* ---------- deterministic scenery ---------- */
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const needles = Array.from({ length: 2600 }, () => {
+  const h = 1 - Math.sqrt(rnd()), tier = (h * 7) % 1;
+  return { h, r: (1 - h) * 0.5 * (0.72 + 0.45 * (1 - tier)) * (0.35 + 0.65 * Math.pow(rnd(), 0.4)), a: rnd() * 6.283, c: ["#0f4a2c", "#16683c", "#1f8a4c", "#0b3a24"][(rnd() * 4) | 0] };
+}).sort((a, b) => a.h - b.h);
+const baubles = Array.from({ length: 70 }, (_, i) => ({ h: 0.03 + (i / 70) * 0.9, a: i * 2.4, c: ["#ffd166", "#ff5a4f", "#7ee2a0", "#fff2c2"][i % 4] }));
+
+function project(r, a, h) {
+  const x = r * Math.cos(a), z = r * Math.sin(a), f = 2500 / (3.2 + z);
+  return { x: W / 2 + x * f, y: 930 - h * f * 0.93 + z * f * 0.14, s: f / 780, z };
+}
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => { v = clamp(v); return v * v * v * (v * (v * 6 - 15) + 10); };
+const pop = (v) => { v = clamp(v); return 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2); };
+
+const glow = {};
+function light(x, y, r, c, a = 1) {
+  if (!glow[c]) {
+    const k = document.createElement("canvas"); k.width = k.height = 64;
+    const q = k.getContext("2d"), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "#fff"); gr.addColorStop(0.18, c); gr.addColorStop(0.4, c + "55"); gr.addColorStop(1, c + "00");
+    q.fillStyle = gr; q.fillRect(0, 0, 64, 64); glow[c] = k;
+  }
+  g.globalAlpha = a; g.drawImage(glow[c], x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); g.globalAlpha = 1;
+}
+
+/* ---------- people ---------- */
+const SLOTS = [1, 2, 3, 4, 5];
+function place(i, rot) {
+  if (i === 0) return { x: W / 2, y: 140, r: 54 };
+  let row = 0, first = 0;
+  while (i >= first + SLOTS[row]) first += SLOTS[row++];
+  const n = SLOTS[row], k = i - first, y = [0, 345, 505, 665, 815][row], width = [0, 190, 340, 500, 660][row];
+  const x = W / 2 + (n === 1 ? 0 : (k / (n - 1) - 0.5) * width);
+  return { x: x + Math.sin(rot * 2 + i) * 4, y: y + (n > 1 ? Math.pow((k / (n - 1) - 0.5) * 2, 2) * 26 : 0), r: [0, 46, 42, 38, 35][row] };
+}
+function face(url) {
+  const img = new Image(); img.crossOrigin = "anonymous"; img.src = url; return img;
+}
+function drawPerson(p, q, k) {
+  const s = pop(k); if (s <= 0) return;
+  const r = q.r * s;
+  g.save(); g.translate(q.x, q.y);
+  g.strokeStyle = "#e9b949"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -r - 16); g.lineTo(0, -r); g.stroke();
+  g.fillStyle = "#e9b949"; g.fillRect(-8, -r - 9, 16, 10);
+  g.shadowColor = "#000a"; g.shadowBlur = 18; g.fillStyle = "#141a22"; g.beginPath(); g.arc(0, 0, r + 5, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.save(); g.clip();
+  if (p.img.complete && p.img.naturalWidth) g.drawImage(p.img, -r, -r, r * 2, r * 2);
+  else { g.fillStyle = "#1f8a4c"; g.fill(); g.fillStyle = "#fff"; g.font = `600 ${r}px Inter, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.name[0].toUpperCase(), 0, 2); }
+  g.restore();
+  g.lineWidth = 5; g.strokeStyle = "#ffd98a"; g.beginPath(); g.arc(0, 0, r + 2, 0, 7); g.stroke();
+  g.restore();
+}
+function star(x, y, R, a) {
+  light(x, y, R * 0.8, "#ffd98a", 0.55 * a);
+  g.fillStyle = "#ffe2a0"; g.globalAlpha = a; g.beginPath();
+  for (let k = 0; k < 10; k++) { const q = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? R * 0.52 : R; g.lineTo(x + d * Math.cos(q), y + d * Math.sin(q)); }
+  g.closePath(); g.fill(); g.globalAlpha = 1;
+}
+function tag(x, y, text) {
+  g.font = "500 27px Inter, sans-serif"; const w = g.measureText(text).width + 36;
+  x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x));
+  g.fillStyle = "#f3efe6"; g.beginPath(); g.roundRect(x - w / 2, y - 26, w, 48, 24); g.fill();
+  g.fillStyle = "#0a0d12"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y - 1);
+}
+
+/* ---------- Santa ---------- */
+const sprite = new Image(); sprite.src = "santa.png";
+function santa(t) {
+  const loop = 13, k = (((t - 3) % loop) + loop) % loop / 7.5;
+  if (t < 3 || k > 1 || !sprite.naturalWidth) return;
+  const P = [[-420, 640], [220, 300], [760, 600], [1500, 190]], u = 1 - k;
+  const at = (i) => u * u * u * P[0][i] + 3 * u * u * k * P[1][i] + 3 * u * k * k * P[2][i] + k * k * k * P[3][i];
+  const fh = sprite.naturalHeight / 16, fw = sprite.naturalWidth, frame = Math.floor(t * 17) % 16;
+  g.drawImage(sprite, 0, frame * fh, fw, fh, at(0) - fw / 2, at(1) - fh / 2 + Math.sin(t * 3.2) * 7, fw, fh);
+}
+
+/* ---------- frame ---------- */
+function draw(t) {
+  g.clearRect(0, 0, W, H); g.fillStyle = "#04060a"; g.fillRect(0, 0, W, H);
+  const rot = still ? 0.6 : t * 0.22;
+  g.fillStyle = "#4a2c18"; g.fillRect(W / 2 - 22, 915, 44, 62);
+  for (const n of needles) {
+    const k = ease((t - n.h * 1.5) / 0.9); if (!k) continue;
+    const q = project(n.r * k, n.a + rot, n.h);
+    g.fillStyle = n.c; g.globalAlpha = 0.85 * k * (q.z < 0 ? 1 : 0.6);
+    g.beginPath(); g.ellipse(q.x, q.y, 9 * q.s * (1 - n.h * 0.4), 4.5 * q.s, (q.x - W / 2) * 0.004, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = "lighter";
+  const days = state.days;
+  if (days.length) {
+    days.forEach((d, i) => {
+      const u = i / Math.max(1, days.length - 1), k = ease((t - 0.6 - u * 1.7) / 0.5); if (!k || !d.level) return;
+      const q = project(0.5 * (1 - u) + 0.04, u * 6.283 * 9 + rot, u * 0.95);
+      light(q.x, q.y, (2 + d.level * 1.4) * q.s, ["", "#4fd675", "#c8f56a", "#ffd166", "#ff7a5c"][d.level], k * (q.z < 0.1 ? 0.9 : 0.4));
+    });
+  }
+  baubles.forEach((b, i) => {
+    const k = ease((t - 1 - b.h * 1.3) / 0.6); if (!k) return;
+    const q = project((1 - b.h) * 0.47 + 0.02, b.a + rot, b.h);
+    light(q.x, q.y, 5 * q.s, b.c, k * (q.z < 0 ? 0.85 : 0.3) * (0.75 + 0.25 * Math.sin(t * 2.6 + i)));
+  });
+  g.globalCompositeOperation = "source-over";
+  const sk = ease((t - 2.1) / 0.6), people = state.people;
+  if (sk) star(W / 2, 140, (people.length ? 100 : 46) * pop(sk), sk);
+  people.forEach((p, i) => drawPerson(p, place(i, rot), (t - 2.4 - (people.length - 1 - i) * 0.16) / 0.45));
+  santa(still ? 0 : t);
+  // each person gets their wish in turn
+  const start = 2.4 + people.length * 0.16 + 0.4;
+  if (people.length && t > start) {
+    const i = Math.floor((t - start) / 1.6) % people.length, q = place(i, rot);
+    g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, q.r + 11, 0, 7); g.stroke();
+    tag(q.x, q.y + q.r + 42, `merry christmas, @${people[i].name}`);
+  }
+  const a = ease((t - 2.6) / 0.8);
+  g.globalAlpha = a; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.fillStyle = "#ffd98a"; g.font = 'italic 112px "Instrument Serif", Georgia, serif'; g.fillText("merry christmas", W / 2, 1076);
+  g.fillStyle = "#cfd5df"; g.font = "400 30px Inter, sans-serif"; g.fillText(state.who ? `from @${state.who}${state.note ? " · " + state.note : ""}` : "your tree is waiting", W / 2, 1134);
+  g.globalAlpha = 1;
+}
+const tick = (now) => { draw(still ? 30 : (now - born) / 1000); requestAnimationFrame(tick); };
+
+/* ---------- snow: flakes and a few contribution squares ---------- */
+const sn = $("snow"), s2 = sn.getContext("2d");
+const flakes = Array.from({ length: 170 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.2, v: 0.012 + Math.random() * 0.03, p: Math.random() * 6, sq: i % 9 === 0 }));
+function snow(now) {
+  const w = (sn.width = innerWidth), h = (sn.height = innerHeight), t = still ? 0 : now / 1000;
+  for (const f of flakes) {
+    const x = f.x * w + Math.sin(t * 0.8 + f.p) * 14, y = ((f.y + t * f.v) % 1) * h;
+    s2.globalAlpha = 0.18 + f.r * 0.14; s2.fillStyle = f.sq ? "#4fd675" : "#e6eeff"; s2.beginPath();
+    f.sq ? s2.roundRect(x, y, f.r * 3, f.r * 3, 1.5) : s2.arc(x, y, f.r, 0, 7); s2.fill();
+  }
+  if (!still) requestAnimationFrame(snow);
+}
+
+/* ---------- data ---------- */
+async function json(url) {
+  const r = await fetch(url);
+  if (!r.ok) { const e = new Error(); e.status = r.status; e.body = await r.json().catch(() => ({})); throw e; }
+  return r.json();
+}
+// Who you dealt with, from public GitHub events.
+function githubCircle(events, me, days) {
+  const since = Date.now() - days * 864e5, score = new Map();
+  const add = (login, n) => { if (login && login.toLowerCase() !== me.toLowerCase() && !/\[bot\]$|bot$/i.test(login) && login !== "Copilot") score.set(login, (score.get(login) || 0) + n); };
+  for (const e of events) {
+    if (Date.parse(e.created_at) < since) continue;
+    const p = e.payload || {}, repoOwner = e.repo?.name.split("/")[0], owner = e.org && e.org.login === repoOwner ? null : repoOwner;
+    const author = p.issue?.user?.login || p.pull_request?.user?.login;
+    if (e.type === "PullRequestReviewEvent" || e.type === "PullRequestReviewCommentEvent") add(author || owner, 3);
+    else if (e.type === "IssueCommentEvent" || e.type === "IssuesEvent") { add(author, 3); add(owner, 1); }
+    else if (e.type === "PullRequestEvent" || e.type === "PushEvent" || e.type === "CommitCommentEvent") add(owner, 3);
+    else if (e.type === "ForkEvent" || e.type === "WatchEvent") add(owner, 1);
+    else if (e.type === "MemberEvent") add(p.member?.login, 3);
+  }
+  return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([login]) => login);
+}
+const ghPerson = (login) => ({ name: login, img: face(`https://avatars.githubusercontent.com/${login}?s=160`), url: `?u=${login}` });
+const xPerson = (h, avatar) => ({ name: h, img: face(avatar || `https://unavatar.io/x/${h}`), url: `https://x.com/${h}` });
+
+function show(people) {
+  state.people = people;
+  const box = $("circle"); box.textContent = "";
+  for (const p of people) { const a = document.createElement("a"); a.href = p.url; a.textContent = "@" + p.name; if (mode === "x") { a.target = "_blank"; a.rel = "noopener"; } box.append(a); }
+}
+const say = (s) => ($("status").textContent = s);
+
+async function growGitHub(who, id) {
+  say("Reading your week…");
+  const [cal, ev] = await Promise.allSettled([
+    json(`https://github-contributions-api.jogruber.de/v4/${who}?y=${YEAR}`),
+    json(`https://api.github.com/users/${who}/events/public?per_page=100`),
+  ]);
+  if (id !== loadId) return;
+  if (cal.status === "rejected" && (ev.status === "rejected" && ev.reason.status === 404)) { state.who = ""; return say(`No GitHub user called "${who}". Check the spelling.`); }
+  state.days = cal.status === "fulfilled" ? cal.value.contributions.filter((d) => Date.parse(d.date) <= Date.now() + 864e5) : [];
+  const total = state.days.reduce((n, d) => n + d.count, 0);
+  state.note = total ? `${total.toLocaleString("en-US")} contributions in ${YEAR}` : "";
+  born = performance.now();
+  if (ev.status === "rejected") { show([]); gifts(who, id); return say("GitHub is rate limiting this network, so your people can't load yet. Try again in an hour."); }
+  let span = 7, logins = githubCircle(ev.value, who, 7);
+  if (logins.length < 3) { span = 30; logins = githubCircle(ev.value, who, 30); }
+  show(logins.map(ghPerson));
+  say(logins.length ? `${logins.length} ${logins.length === 1 ? "person" : "people"} from your last ${span} days on GitHub.` : "A quiet month with other people's repos. Your lights are still on the tree.");
+  gifts(who, id);
+}
+async function growX(who, id, manual) {
+  const hang = (list) => { show(list.map((h) => xPerson(h))); born = performance.now(); say(`${list.length} of your people are on the tree.`); };
+  if (manual.length) { $("manual").hidden = false; $("people").value = manual.map((h) => "@" + h).join(", "); return hang(manual); }
+  say("Looking through the last 7 days…");
+  try {
+    const d = await json(`/api/circle?handle=${who}`);
+    if (id !== loadId) return;
+    show(d.people.map((p) => xPerson(p.handle, p.avatar))); born = performance.now();
+    say(d.people.length ? `${d.people.length} people from your last 7 days on X.` : "No replies or mentions found in the last 7 days.");
+  } catch (e) {
+    if (id !== loadId) return;
+    show([]); born = performance.now(); $("manual").hidden = false;
+    say(e.status === 429 ? "X is busy. Add your people by hand for now." : "Automatic X lookup isn't switched on yet. Add your people below.");
+  }
+}
+function setMode(m) {
+  mode = m; $("t-gh").setAttribute("aria-selected", m === "gh"); $("t-x").setAttribute("aria-selected", m === "x");
+  $("who").placeholder = m === "gh" ? "your GitHub username" : "your X handle";
+  $("examples").hidden = m !== "gh"; $("giftbox").hidden = m !== "gh"; $("manual").hidden = true;
+}
+function load(who, manual = []) {
+  who = who.trim().replace(/^https?:\/\/(www\.)?(github\.com|x\.com|twitter\.com)\//i, "").replace(/^@/, "").replace(/[/?].*$/, "");
+  const ok = mode === "gh" ? /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i : /^\w{1,15}$/;
+  if (!ok.test(who)) return say(mode === "gh" ? "That doesn't look like a GitHub username." : "That doesn't look like an X handle.");
+  const id = ++loadId;
+  $("who").value = who; $("clear").hidden = false; $("manual").hidden = true; $("gifts").textContent = "";
+  state = { who, people: [], days: [], note: "" }; show([]);
+  const q = new URLSearchParams(mode === "gh" ? { u: who } : manual.length ? { x: who, p: manual.join(",") } : { x: who });
+  history.replaceState(null, "", "?" + q.toString().replace(/%2C/g, ","));
+  born = performance.now();
+  mode === "gh" ? growGitHub(who, id) : growX(who, id, manual);
+}
+let issues;
+async function gifts(who, id) {
+  $("give").href = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent("gift for @" + who)}&body=${encodeURIComponent("Merry Christmas! Press submit to put your gift under the tree.")}`;
+  try { issues = issues || (await json(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=100`)); } catch { return; }
+  if (id !== loadId) return;
+  const seen = new Set();
+  for (const i of issues) {
+    if (i.pull_request || i.title.trim().toLowerCase() !== `gift for @${who}`.toLowerCase() || seen.has(i.user.login)) continue;
+    seen.add(i.user.login);
+    const a = document.createElement("a"), img = document.createElement("img");
+    a.href = `?u=${i.user.login}`; a.title = `A gift from @${i.user.login}`; img.src = i.user.avatar_url; img.alt = a.title; a.append(img); $("gifts").append(a);
+  }
+}
+
+/* ---------- controls ---------- */
+$("t-gh").onclick = () => { setMode("gh"); $("who").value = ""; $("who").focus(); say(""); };
+$("t-x").onclick = () => { setMode("x"); $("who").value = ""; $("who").focus(); say(""); };
+$("f").onsubmit = (e) => { e.preventDefault(); load($("who").value); };
+$("manual").onsubmit = (e) => {
+  e.preventDefault();
+  const list = [...new Set($("people").value.split(/[\s,]+/).map((h) => h.replace(/^@/, "")).filter((h) => /^\w{1,15}$/.test(h)))].slice(0, 15);
+  if (!list.length) return say("Add at least one handle.");
+  load(state.who || $("who").value, list);
+};
+$("who").oninput = () => ($("clear").hidden = !$("who").value);
+$("clear").onclick = () => { $("who").value = ""; $("clear").hidden = true; $("who").focus(); };
+for (const b of $("examples").querySelectorAll("button")) b.onclick = () => load(b.textContent);
+cv.onclick = (e) => {
+  const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * W) / r.width, y = ((e.clientY - r.top) * H) / r.height;
+  const i = state.people.findIndex((_, i) => { const q = place(i, 0); return Math.hypot(q.x - x, q.y - y) < q.r + 10; });
+  if (i < 0) return;
+  mode === "gh" ? load(state.people[i].name) : window.open(state.people[i].url, "_blank", "noopener");
+};
+const music = $("music");
+$("sound").onclick = () => {
+  const on = music.paused;
+  on ? music.play().catch(() => say("Your browser blocked the sound.")) : music.pause();
+  $("sound").textContent = on ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", on);
+};
+$("share").onclick = () => {
+  const text = state.people.length ? "my christmas tree, with the people i talked to on it. grow yours" : "my year as a christmas tree. grow yours";
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.href)}`, "_blank", "noopener");
+};
+function save(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("png").onclick = () => cv.toBlob((b) => (b ? save(b, "my-christmas-tree.png") : say("Couldn't save the picture.")));
+let audio;
+$("vid").onclick = () => {
+  if (!window.MediaRecorder || !cv.captureStream) return say("This browser can't record video. Save the picture instead.");
+  const stream = cv.captureStream(30);
+  try {
+    if (!audio) { const ctx = new AudioContext(), src = ctx.createMediaElementSource(music), out = ctx.createMediaStreamDestination(); src.connect(out); src.connect(ctx.destination); audio = { ctx, out }; }
+    audio.ctx.resume(); music.currentTime = 0; music.play(); stream.addTrack(audio.out.stream.getAudioTracks()[0]);
+  } catch {}
+  const type = ["video/mp4", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)), parts = [];
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
+  rec.ondataavailable = (e) => parts.push(e.data);
+  rec.onstop = () => { music.pause(); $("sound").textContent = "Sound off"; $("vid").disabled = false; save(new Blob(parts, { type }), "my-christmas-tree." + (type.includes("mp4") ? "mp4" : "webm")); say("Video saved."); };
+  born = performance.now(); $("vid").disabled = true; say("Recording 11 seconds…"); rec.start(); setTimeout(() => rec.stop(), 11000);
+};
+
+/* ---------- start ---------- */
+requestAnimationFrame(tick); requestAnimationFrame(snow);
+const q = new URLSearchParams(location.search);
+if (q.get("x")) { setMode("x"); load(q.get("x"), (q.get("p") || "").split(",").filter((h) => /^\w{1,15}$/.test(h)).slice(0, 15)); }
+else { setMode("gh"); load(q.get("u") || "charan-rathore"); }

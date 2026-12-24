@@ -1,13 +1,9 @@
 # Merry Commit
 
-Your 2026 GitHub year as a Christmas tree. One light for every day.
+A Christmas tree made of your week. Enter a GitHub username or an X handle; the people you dealt with most hang on the tree and the closest one sits on the star.
 
-Live: https://charan-rathore.github.io/merry-commit/
+- GitHub: built in the browser from public events (last 7 days, widened to 30 if quiet) and the contribution calendar.
+- X: `api/circle.js` reads the last 7 days of replies, mentions and quotes. It needs an `X_BEARER_TOKEN` environment variable (official X API, pay per use). Without it, visitors add their people by hand.
+- Gifts: open an issue titled `gift for @username`.
 
-- Type a username to grow that tree. Brighter lights are busier days, the star is today.
-- Save it as a picture or a 7 second video, or post it.
-- **Leave a gift:** open an issue titled `gift for @username`. Your avatar appears under their tree.
-  Closing an issue removes the gift.
-
-Calendar data comes from [github-contributions-api](https://github.com/grubersjoe/github-contributions-api) and shows public activity only.
-One static page, no build step, no tracking.
+Test: `node circle.test.mjs`
