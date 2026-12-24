@@ -207,7 +207,7 @@ function show(people) {
   $("tag").hidden = !people.length;
 }
 function link() {
-  const q = new URLSearchParams({ x: state.who }); if (state.people.length) q.set("p", state.people.map((p) => p.entry).join(",")); if (state.total) q.set("t", state.total);
+  const q = new URLSearchParams({ x: state.who }); if (state.people.length && !state.counted) q.set("p", state.people.map((p) => p.entry).join(",")); if (state.total && !state.counted) q.set("t", state.total);
   history.replaceState(null, "", "?" + q.toString().replace(/%2C/g, ",").replace(/%7E/g, "~").replace(/%2F/g, "/"));
 }
 function owner(who, total, pic) {
@@ -215,13 +215,13 @@ function owner(who, total, pic) {
   state = { who, people: [], total: posts && folk ? total : "", note: posts && folk ? `${posts} replies and mentions from ${folk} people, last 7 days` : "" };
   $("who").value = who; $("mine").textContent = "@" + who; $("me").hidden = false; $("me").onerror = () => ($("me").hidden = true); $("me").src = pic || `https://unavatar.io/x/${who}`;
 }
-async function decorate(who, entries = [], total = "") {
+async function decorate(who, entries = [], total = "", home = false) {
   const id = ++job; owner(who, total); $("add").hidden = true; born = performance.now();
   if (entries.length) { show(entries.map(human)); say(state.note ? `${state.note}.` : `${entries.length} of your people are on the tree.`); return link(); }
   show([]); link(); say("Counting your last 7 days\u2026");
   try {
-    const ready = who.toLowerCase() === EXAMPLE, r = await fetch(ready ? `${EXAMPLE}.json` : `${API}?handle=${who}`); if (!r.ok) throw r; const d = await r.json(); if (id !== job) return;
-    owner(who, `${d.posts}-${d.from}`); show(d.people.slice(0, MAX).map((p) => human([p.handle, p.avatar, p.count].join("~")))); born = performance.now(); link();
+    const mine = who.toLowerCase() === EXAMPLE, file = () => fetch(`${EXAMPLE}.json`); let r = home ? await file() : await fetch(`${API}?handle=${who}`); if (!r.ok && mine) r = await file(); if (!r.ok) throw r; const d = await r.json(); if (id !== job) return;
+    owner(who, `${d.posts}-${d.from}`); state.counted = true; show(d.people.slice(0, MAX).map((p) => human([p.handle, p.avatar, p.count].join("~")))); born = performance.now(); if (!home) link();
     say(d.people.length ? `${state.note}. Your top ${Math.min(MAX, d.people.length)} are on the tree.` : "Nobody replied to or mentioned you in the last 7 days. Add your people yourself.");
     if (!d.people.length) $("add").hidden = false;
   } catch { if (id === job) { $("add").hidden = false; say(""); $("friend").focus(); } }
@@ -278,4 +278,4 @@ requestAnimationFrame(tick); requestAnimationFrame(page);
 const q = new URLSearchParams(location.search), who = clean(q.get("x") || "");
 const ENTRY = /^\w{1,15}(~(\d+\/[\w-]+\.(jpg|jpeg|png))?(~\d{1,4})?)?$/i;
 if (HANDLE.test(who)) decorate(who, (q.get("p") || "").split(",").filter((e) => ENTRY.test(e)).slice(0, MAX), /^\d+-\d+$/.test(q.get("t") || "") ? q.get("t") : "");
-else { decorate(EXAMPLE); history.replaceState(null, "", location.pathname); $("who").value = ""; }
+else { decorate(EXAMPLE, [], "", true); history.replaceState(null, "", location.pathname); $("who").value = ""; }
