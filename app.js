@@ -305,7 +305,7 @@ async function gifts(who, id) {
 
 /* ---------- controls ---------- */
 $("t-gh").onclick = () => { setMode("gh"); $("who").value = ""; $("who").focus(); say(""); };
-$("t-x").onclick = () => { setMode("x"); $("who").value = ""; $("who").focus(); say(""); };
+$("t-x").onclick = () => { location.href = "x/"; };
 $("f").onsubmit = (e) => { e.preventDefault(); load($("who").value); };
 $("manual").onsubmit = (e) => {
   e.preventDefault();

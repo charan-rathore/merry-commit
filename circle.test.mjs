@@ -1,11 +1,7 @@
-import assert from "node:assert";
-import { rank } from "./api/circle.js";
-const users = [["1", "me"], ["2", "ann"], ["3", "bo"]].map(([id, username]) => ({ id, username, name: username }));
-const out = rank("me", { includes: { users }, data: [
-  { author_id: "1", in_reply_to_user_id: "2", entities: { mentions: [{ username: "ann" }, { username: "bo" }] } },
-  { author_id: "3", in_reply_to_user_id: "1" },
-  { author_id: "3", entities: { mentions: [{ username: "me" }] } },
-] });
-assert.deepEqual(out.map((p) => [p.handle, p.points]), [["bo", 6], ["ann", 3]]);
-assert.deepEqual(rank("me", {}), []);
+import assert from "node:assert/strict";
+import { count } from "./api/circle.js";
+const users = [{ id: "1", username: "ada", profile_image_url: "https://pbs.twimg.com/profile_images/9/a_normal.jpg" }, { id: "2", username: "bob" }];
+const posts = [{ id: "a", author_id: "2" }, { id: "b", author_id: "1" }, { id: "c", author_id: "1" }, { id: "c", author_id: "1" }];
+assert.deepEqual(count(posts, users), { posts: 3, from: 2, people: [{ handle: "ada", count: 2, avatar: "9/a.jpg" }, { handle: "bob", count: 1, avatar: "" }] });
+assert.deepEqual(count([], []), { posts: 0, from: 0, people: [] });
 console.log("ok");

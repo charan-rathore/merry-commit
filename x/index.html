@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who's on your tree?</title>
+<meta name="description" content="Your last 7 days on X, as a Christmas tree. Whoever talked to you most gets the star.">
+<meta property="og:title" content="Who's on your tree?">
+<meta property="og:description" content="Your last 7 days on X, as a Christmas tree. Whoever talked to you most gets the star.">
+<meta property="og:image" content="https://raw.githubusercontent.com/charan-rathore/merry-commit/main/x/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='19' r='11' fill='%23d7192d'/><rect x='13' y='4' width='6' height='6' fill='%23ffd98a'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <section class="ask">
+    <h1 aria-label="Who's on your tree?"><span aria-hidden="true">Wh<i class="ball"></i>'s on your <span class="nb"><svg class="fir" viewBox="0 0 60 116"><path d="M30 6l15 26h-8l12 26h-9l18 29H37v19c0 5 8 5 13 1l1 4c-9 6-28 7-28-6V87H2l18-29h-9l12-26h-8z" fill="currentColor"/><circle cx="27" cy="28" r="3.4" fill="#d7192d"/><circle cx="36" cy="50" r="3.4" fill="#1f8a4c"/><circle cx="20" cy="54" r="3.4" fill="#d7192d"/><circle cx="16" cy="80" r="3.4" fill="#1f8a4c"/><circle cx="33" cy="76" r="3.4" fill="#d7192d"/><circle cx="46" cy="81" r="3.4" fill="#1f8a4c"/></svg>ree?</span></span></h1>
+    <p class="lede">Your last 7 days on X, hung on a Christmas tree. Whoever talked to you most gets the star.</p>
+    <form id="f" autocomplete="off">
+      <label class="field"><span aria-hidden="true">@</span><input id="who" spellcheck="false" autocapitalize="off" placeholder="yourhandle" aria-label="Your X handle"></label>
+      <button class="go">Decorate it</button>
+    </form>
+    <form id="add" hidden autocomplete="off">
+      <label for="friend">Who talks to you most? Add them one at a time. The first one gets the star.</label>
+      <div class="row"><span class="field"><span aria-hidden="true">@</span><input id="friend" spellcheck="false" autocapitalize="off" placeholder="friend"></span><button class="go quiet">Hang</button></div>
+    </form>
+    <p id="status" role="status"></p>
+    <ol id="list"></ol>
+    <footer>Counts public replies and mentions. Made by <a href="https://x.com/huesofbanter">@huesofbanter</a>.</footer>
+  </section>
+  <article class="post">
+    <header><img id="me" alt="" width="48" height="48" hidden><div><b id="mine">@you</b><span>Christmas, 2026</span></div></header>
+    <textarea id="caption" rows="2" maxlength="220" aria-label="Your caption">the people who kept my timeline warm this week. merry christmas</textarea>
+    <button id="tag" class="link" type="button">Tag my top three</button>
+    <canvas id="c" width="1080" height="1350" aria-label="Your Christmas tree"></canvas>
+    <div class="bar"><button id="png" type="button">Save picture</button><button id="vid" type="button">Save video</button><button id="share" type="button">Post</button></div>
+  </article>
+</main>
+<audio id="music" src="../jingle.m4a" preload="auto"></audio>
+<script src="app.js?v=1"></script>
+</body>
+</html>
