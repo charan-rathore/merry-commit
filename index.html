@@ -4,7 +4,7 @@
 <meta name="description" content="Type a GitHub username and watch 2026 turn into a Christmas tree. One light for every day.">
 <meta property="og:title" content="Merry Commit">
 <meta property="og:description" content="Your GitHub year as a Christmas tree. One light for every day.">
-<meta property="og:image" content="https://charan-rathore.github.io/merry-commit/og.png">
+<meta property="og:image" content="https://raw.githubusercontent.com/charan-rathore/merry-commit/main/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -107,7 +107,7 @@ async function gifts(name,id){
  }catch{issues=undefined;if(id===req)box.textContent="Gifts could not load right now. Try again in a few minutes."}}
 $("f").onsubmit=e=>{e.preventDefault();const n=$("u").value.trim().replace(/^@/,"");
  if(!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(n)){$("status").textContent="That does not look like a GitHub username.";return}load(n)};
-$("share").onclick=()=>{const url=`${location.origin}${location.pathname}?u=${user}`;
+$("share").onclick=()=>{const url=`https://${REPO.split("/")[0]}.github.io/${REPO.split("/")[1]}/?u=${user}`;
  window.open(`https://x.com/intent/post?text=${encodeURIComponent("my 2026 on github, as a christmas tree. show me yours")}&url=${encodeURIComponent(url)}`,"_blank","noopener")};
 function save(blob,ext){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`merry-commit-${user}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $("png").onclick=()=>cv.toBlob(b=>save(b,"png"));
