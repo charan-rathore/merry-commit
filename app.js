@@ -8,7 +8,7 @@ let mode = "gh", state = { who: "", people: [], days: [], note: "" }, born = per
 /* ---------- deterministic scenery ---------- */
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const needles = Array.from({ length: 2600 }, () => {
+const needles = Array.from({ length: 3000 }, () => {
   const h = 1 - Math.sqrt(rnd()), tier = (h * 7) % 1;
   return { h, r: (1 - h) * 0.5 * (0.72 + 0.45 * (1 - tier)) * (0.35 + 0.65 * Math.pow(rnd(), 0.4)), a: rnd() * 6.283, c: ["#0f4a2c", "#16683c", "#1f8a4c", "#0b3a24"][(rnd() * 4) | 0] };
 }).sort((a, b) => a.h - b.h);
@@ -75,32 +75,50 @@ function tag(x, y, text) {
 }
 
 /* ---------- Santa ---------- */
-const sprite = new Image(); sprite.src = "santa.png";
+// reindeer pull him on the GitHub tree, a team of robins on the X tree
+const sprites = { gh: new Image(), x: new Image() }; sprites.gh.src = "santa.png"; sprites.x.src = "santa-x.png";
 let posing = false;
 function santa(t) {
+  const sprite = sprites[mode] || sprites.gh;
   const loop = 13, k = (((t - 3) % loop) + loop) % loop / 7.5;
   if (!sprite.naturalWidth) return;
   const fh0 = sprite.naturalHeight / 16;
   // in a saved picture he waits in the empty sky, clear of every face
-  if (posing) return g.drawImage(sprite, 0, 0, sprite.naturalWidth, fh0, 14, 40, sprite.naturalWidth * 0.66, fh0 * 0.66);
+  if (posing) return g.drawImage(sprite, 0, 0, sprite.naturalWidth, fh0, 14, 40, sprite.naturalWidth * 0.62, fh0 * 0.62);
   if (t < 3 || k > 1) return;
   const P = [[-420, 640], [220, 300], [760, 600], [1500, 190]], u = 1 - k;
   const at = (i) => u * u * u * P[0][i] + 3 * u * u * k * P[1][i] + 3 * u * k * k * P[2][i] + k * k * k * P[3][i];
   const fh = sprite.naturalHeight / 16, fw = sprite.naturalWidth, frame = Math.floor(t * 17) % 16;
-  g.drawImage(sprite, 0, frame * fh, fw, fh, at(0) - fw / 2, at(1) - fh / 2 + Math.sin(t * 3.2) * 7, fw, fh);
+  g.drawImage(sprite, 0, frame * fh, fw, fh, at(0) - fw * 0.36, at(1) - fh * 0.36 + Math.sin(t * 3.2) * 7, fw * 0.72, fh * 0.72);
 }
 
 /* ---------- frame ---------- */
+// a sprig of real fir needles, some carrying snow
+const TUFTS = ["#0d3f26", "#145e36", "#1d7d47", "#2a9457", "#1d7d47"].map((col, i) => {
+  const k = document.createElement("canvas"); k.width = 64; k.height = 40;
+  const q = k.getContext("2d"); q.lineCap = "round"; q.strokeStyle = col; q.lineWidth = 2.1;
+  for (let n = 0; n < 34; n++) {
+    const u = n / 34, x = 6 + u * 48, side = n % 2 ? 1 : -1, len = 13 * (1 - u * 0.5) + (n % 5);
+    q.beginPath(); q.moveTo(x, 18 + u * u * 8); q.lineTo(x + len * 0.55, 18 + u * u * 8 + side * len * 0.75); q.stroke();
+  }
+  q.strokeStyle = "#4a3320"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(4, 18); q.quadraticCurveTo(34, 19, 56, 27); q.stroke();
+  if (i === 4) { q.fillStyle = "rgba(236,244,255,.85)"; for (const [x, y, r] of [[18, 14, 4], [27, 13, 5], [37, 16, 4], [45, 20, 3]]) { q.beginPath(); q.ellipse(x, y, r * 1.5, r * 0.7, 0, 0, 7); q.fill(); } }
+  return k;
+});
+function fir(q, i, n) {
+  const snowy = n.h > 0.04 && i % 13 === 0, sc = q.s * (1 - n.h * 0.35) * 0.56, side = q.x < W / 2 ? -1 : 1;
+  g.save(); g.translate(q.x, q.y); g.scale(side * sc, sc); g.rotate(0.12 + Math.abs(q.x - W / 2) * 0.0006);
+  g.drawImage(TUFTS[snowy ? 4 : i % 4], -14, -18); g.restore();
+}
 function draw(t) {
   g.clearRect(0, 0, W, H); g.fillStyle = "#04060a"; g.fillRect(0, 0, W, H);
   const rot = still ? 0.6 : t * 0.22;
   g.fillStyle = "#4a2c18"; g.fillRect(W / 2 - 22, 915, 44, 62);
-  for (const n of needles) {
-    const k = ease((t - n.h * 1.5) / 0.9); if (!k) continue;
+  needles.forEach((n, i) => {
+    const k = ease((t - n.h * 1.5) / 0.9); if (!k) return;
     const q = project(n.r * k, n.a + rot, n.h);
-    g.fillStyle = n.c; g.globalAlpha = 0.85 * k * (q.z < 0 ? 1 : 0.6);
-    g.beginPath(); g.ellipse(q.x, q.y, 9 * q.s * (1 - n.h * 0.4), 4.5 * q.s, (q.x - W / 2) * 0.004, 0, 7); g.fill();
-  }
+    g.globalAlpha = k * (q.z < 0 ? 1 : 0.55); fir(q, i, n);
+  });
   g.globalAlpha = 1; g.globalCompositeOperation = "lighter";
   const days = state.days;
   if (days.length) {
@@ -119,6 +137,14 @@ function draw(t) {
   const sk = ease((t - 2.1) / 0.6), people = state.people;
   if (sk) star(W / 2, 140, (people.length ? 100 : 52) * pop(sk), sk);
   people.forEach((p, i) => drawPerson(p, place(i, rot), (t - 2.4 - (people.length - 1 - i) * 0.16) / 0.45));
+  if (mode === "x") people.forEach((p, i) => {
+    const k = ease((t - 2.8 - (people.length - 1 - i) * 0.16) / 0.45); if (!k) return;
+    const q = place(i, rot), name = `@${p.name.length > 13 ? p.name.slice(0, 12) + "\u2026" : p.name}`;
+    g.globalAlpha = k; g.font = `500 ${i ? 17 : 21}px Inter, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    const w = g.measureText(name).width + 16, y = q.y + q.r + (i ? 17 : 28);
+    g.fillStyle = "rgba(4,6,10,.78)"; g.beginPath(); g.roundRect(q.x - w / 2, y - 12, w, 24, 12); g.fill();
+    g.fillStyle = "#e8edf5"; g.fillText(name, q.x, y + 1); g.globalAlpha = 1;
+  });
   santa(still ? 0 : t);
   // each person gets their wish in turn
   const start = 2.4 + people.length * 0.16 + 0.4;
@@ -248,7 +274,8 @@ async function growX(who, id, manual) {
 function setMode(m) {
   mode = m; $("t-gh").setAttribute("aria-selected", m === "gh"); $("t-x").setAttribute("aria-selected", m === "x");
   $("who").placeholder = m === "gh" ? "your GitHub username" : "your X handle";
-  $("examples").hidden = m !== "gh"; $("giftbox").hidden = m !== "gh"; $("manual").hidden = true;
+  $("examples").hidden = m !== "gh";
+  document.querySelector(".lede").textContent = m === "gh" ? "A Christmas tree made of your week. Whoever you talked with most sits on the star." : "Your timeline, hung on a Christmas tree. Whoever you talk to most gets the star."; $("giftbox").hidden = m !== "gh"; $("manual").hidden = true;
 }
 function load(who, manual = []) {
   who = who.trim().replace(/^https?:\/\/(www\.)?(github\.com|x\.com|twitter\.com)\//i, "").replace(/^@/, "").replace(/[/?].*$/, "");
