@@ -76,9 +76,14 @@ function tag(x, y, text) {
 
 /* ---------- Santa ---------- */
 const sprite = new Image(); sprite.src = "santa.png";
+let posing = false;
 function santa(t) {
   const loop = 13, k = (((t - 3) % loop) + loop) % loop / 7.5;
-  if (t < 3 || k > 1 || !sprite.naturalWidth) return;
+  if (!sprite.naturalWidth) return;
+  const fh0 = sprite.naturalHeight / 16;
+  // in a saved picture he waits in the empty sky, clear of every face
+  if (posing) return g.drawImage(sprite, 0, 0, sprite.naturalWidth, fh0, 14, 40, sprite.naturalWidth * 0.66, fh0 * 0.66);
+  if (t < 3 || k > 1) return;
   const P = [[-420, 640], [220, 300], [760, 600], [1500, 190]], u = 1 - k;
   const at = (i) => u * u * u * P[0][i] + 3 * u * u * k * P[1][i] + 3 * u * k * k * P[2][i] + k * k * k * P[3][i];
   const fh = sprite.naturalHeight / 16, fw = sprite.naturalWidth, frame = Math.floor(t * 17) % 16;
@@ -301,8 +306,8 @@ function save(blob, name) {
 }
 // the picture is the finished tree, drawn once Santa has flown past
 function picture() {
-  const was = born; born = performance.now() - 20000; draw(20);
-  let url; try { url = cv.toDataURL("image/png"); } finally { born = was; }
+  const was = born; born = performance.now() - 20000; posing = true; draw(20);
+  let url; try { url = cv.toDataURL("image/png"); } finally { born = was; posing = false; }
   const bin = atob(url.split(",")[1]), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new File([bytes], "my-christmas-tree.png", { type: "image/png" });
