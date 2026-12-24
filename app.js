@@ -30,7 +30,8 @@ function light(x, y, r, c, a = 1) {
     gr.addColorStop(0, "#fff"); gr.addColorStop(0.18, c); gr.addColorStop(0.4, c + "55"); gr.addColorStop(1, c + "00");
     q.fillStyle = gr; q.fillRect(0, 0, 64, 64); glow[c] = k;
   }
-  g.globalAlpha = a; g.drawImage(glow[c], x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); g.globalAlpha = 1;
+  g.globalAlpha = a; g.drawImage(glow[c], x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(x - r * 0.12, y - r * 0.16, r * 0.34, 0, 7); g.fill(); g.globalAlpha = 1;
 }
 
 /* ---------- people ---------- */
@@ -180,18 +181,45 @@ function draw(t) {
   g.fillStyle = "#ffd98a"; g.font = 'italic 112px "Instrument Serif", Georgia, serif'; g.fillText("merry christmas", W / 2, 1076);
   g.fillStyle = "#cfd5df"; g.font = "400 30px Inter, sans-serif"; g.fillText(state.who ? `from @${state.who}${state.note ? " · " + state.note : ""}` : "your tree is waiting", W / 2, 1134);
   g.globalAlpha = 1;
+  treeFlakes(still ? 4 : t);
 }
 const tick = (now) => { draw(still ? 30 : (now - born) / 1000); requestAnimationFrame(tick); };
 
+/* ---------- snowflakes: six arms, pre-drawn once ---------- */
+function crystal(R, kind, blur) {
+  const k = document.createElement("canvas"), n = Math.ceil(R * 2 + 8); k.width = k.height = n;
+  const q = k.getContext("2d"); q.translate(n / 2, n / 2); q.strokeStyle = q.fillStyle = "#eef4ff"; q.lineCap = "round"; if (blur) q.filter = `blur(${blur}px)`;
+  const br = [[[0.42, 0.34], [0.68, 0.24]], [[0.34, 0.22], [0.56, 0.36], [0.78, 0.2]], [[0.55, 0.42]]][kind];
+  for (let a = 0; a < 6; a++) {
+    q.save(); q.rotate((a * Math.PI) / 3); q.lineWidth = Math.max(1, R * 0.09); q.beginPath(); q.moveTo(0, 0); q.lineTo(R, 0); q.stroke();
+    q.lineWidth = Math.max(0.8, R * 0.065);
+    for (const [at, len] of br) for (const sg of [1, -1]) { q.beginPath(); q.moveTo(R * at, 0); q.lineTo(R * (at + len * 0.55), sg * R * len * 0.8); q.stroke(); }
+    q.restore();
+  }
+  q.beginPath(); q.arc(0, 0, R * 0.16, 0, 7); q.fill(); return k;
+}
+const CRYSTALS = [crystal(7, 0, 0), crystal(9, 1, 0), crystal(11, 2, 0.4), crystal(13, 0, 0.6), crystal(20, 1, 2)];
+function flake(q, img, x, y, angle, a) {
+  q.save(); q.globalAlpha = a; q.translate(x, y); q.rotate(angle); q.drawImage(img, -img.width / 2, -img.height / 2); q.restore();
+}
+const treeSnow = Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: Math.random(), k: i % 5, v: 16 + Math.random() * 22, p: Math.random() * 6, spin: Math.random() - 0.5, dot: i % 2 }));
+function treeFlakes(t) {
+  for (const f of treeSnow) {
+    const x = f.x * W + Math.sin(t * 0.7 + f.p) * 18, y = ((f.y * H + t * f.v) % (H + 40)) - 20;
+    if (f.dot) { g.globalAlpha = 0.45; g.fillStyle = "#e6eeff"; g.beginPath(); g.arc(x, y, 1.4 + f.k * 0.25, 0, 7); g.fill(); g.globalAlpha = 1; }
+    else flake(g, CRYSTALS[f.k], x, y, f.p + f.spin * t, f.k === 4 ? 0.35 : 0.75);
+  }
+}
+
 /* ---------- snow: flakes and a few contribution squares ---------- */
 const sn = $("snow"), s2 = sn.getContext("2d");
-const flakes = Array.from({ length: 170 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.2, v: 0.012 + Math.random() * 0.03, p: Math.random() * 6, sq: i % 9 === 0 }));
+const flakes = Array.from({ length: 120 }, (_, i) => ({ x: Math.random(), y: Math.random(), k: i % 4, v: 12 + Math.random() * 22, p: Math.random() * 6, spin: Math.random() - 0.5, sq: i % 11 === 0 }));
 function snow(now) {
   const w = (sn.width = innerWidth), h = (sn.height = innerHeight), t = still ? 0 : now / 1000;
   for (const f of flakes) {
-    const x = f.x * w + Math.sin(t * 0.8 + f.p) * 14, y = ((f.y + t * f.v) % 1) * h;
-    s2.globalAlpha = 0.18 + f.r * 0.14; s2.fillStyle = f.sq ? "#4fd675" : "#e6eeff"; s2.beginPath();
-    f.sq ? s2.roundRect(x, y, f.r * 3, f.r * 3, 1.5) : s2.arc(x, y, f.r, 0, 7); s2.fill();
+    const x = f.x * w + Math.sin(t * 0.6 + f.p) * 18, y = ((f.y * h + t * f.v) % (h + 30)) - 15;
+    if (f.sq) { s2.globalAlpha = 0.45; s2.fillStyle = "#4fd675"; s2.beginPath(); s2.roundRect(x, y, 6, 6, 1.5); s2.fill(); }
+    else flake(s2, CRYSTALS[f.k], x, y, f.p + f.spin * t, 0.3 + f.k * 0.12);
   }
   if (!still) requestAnimationFrame(snow);
 }
@@ -322,14 +350,35 @@ $("sound").onclick = () => {
   on ? music.play().catch(() => say("Your browser blocked the sound.")) : music.pause();
   $("sound").textContent = on ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", on);
 };
-$("share").onclick = () => {
-  const text = state.people.length ? "my christmas tree, with the people i talked to on it. grow yours" : "my year as a christmas tree. grow yours";
-  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.href)}`, "_blank", "noopener");
-};
 function save(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-$("png").onclick = () => cv.toBlob((b) => (b ? save(b, "my-christmas-tree.png") : say("Couldn't save the picture.")));
+// the picture is the finished tree, drawn once Santa has flown past
+function picture() {
+  const was = born; born = performance.now() - 20000; draw(20);
+  let url; try { url = cv.toDataURL("image/png"); } finally { born = was; }
+  const bin = atob(url.split(",")[1]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], "my-christmas-tree.png", { type: "image/png" });
+}
+$("png").onclick = () => { try { save(picture(), "my-christmas-tree.png"); say("Picture saved."); } catch { say("Couldn't save the picture."); } };
+$("share").onclick = async () => {
+  const text = $("caption").value.trim() || (state.people.length ? "my christmas tree, with the people i talked to on it" : "my year as a christmas tree");
+  const post = `https://x.com/intent/post?text=${encodeURIComponent(text + "\n\ngrow yours:")}&url=${encodeURIComponent(location.href)}`;
+  let file; try { file = picture(); } catch { return window.open(post, "_blank", "noopener"); }
+  // phones: the share sheet hands X the picture and the caption together
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: `${text}\n\ngrow yours: ${location.href}` }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  // computers: X links can't carry a picture, so put it on the clipboard (or in Downloads)
+  if (window.ClipboardItem && navigator.clipboard?.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+      window.open(post, "_blank", "noopener"); return say("Picture copied. Paste it into your post.");
+    } catch {}
+  }
+  window.open(post, "_blank", "noopener"); save(file, file.name); say("Picture saved. Drag it into your post.");
+};
 let audio;
 $("vid").onclick = () => {
   if (!window.MediaRecorder || !cv.captureStream) return say("This browser can't record video. Save the picture instead.");

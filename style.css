@@ -49,3 +49,6 @@ h1{font-size:48px;margin:0}
 #c{width:100%}
 #actions,#circle,#giftbox,footer{order:2}
 }
+
+.cap{display:block;margin:14px 0 6px;color:var(--mute);font-size:14px}
+@media (max-width:860px){.cap,.cap+.field{order:2}}
