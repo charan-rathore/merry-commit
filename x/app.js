@@ -4,61 +4,21 @@ const cv = $("c"), g = cv.getContext("2d"), W = 1080, H = 1350, CX = W / 2;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, MAX = 40;
 let state = { who: "", people: [], note: "" }, born = performance.now(), posing = false, job = 0;
 const load = (src) => { const i = new Image(); i.src = src; return i; };
-const sleigh = load("../santa-x.png?v=7");
+const fir = load("fir.webp?v=1"), nightPic = load("night.webp?v=1");
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const clamp = (v) => Math.max(0, Math.min(1, v)), ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 const pop = (v) => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
 const layer = (w, h) => { const k = document.createElement("canvas"); k.width = w; k.height = h; return k; };
 
-/* ---------- the space: a cone you can spin, seen from slightly above ---------- */
-const view = { yaw: 0, spin: 0, tilt: 0.17, drag: null }, TURNS = 7, BASE = 1070, TALL = 1.02;
-const radius = (h) => (1 - h) * 0.5 + 0.03;
-function project(r, a, h) { const x = r * Math.cos(a), z = r * Math.sin(a), f = 2800 / (3.2 + z); return { x: CX + x * f, y: BASE - h * f * TALL + z * f * view.tilt, s: f / 875, z }; }
-
-/* needles and lamps are points of light, drawn by the graphics card */
-const GLC = layer(W, H), gl = GLC.getContext("webgl", { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false });
-const GPU = gl && (() => {
-  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }, p = gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, `
-    attribute vec3 at; attribute vec3 from; attribute vec4 look; attribute vec3 tint;
-    uniform float t, yaw, tilt, half_; varying vec4 c; varying float lamp;
-    void main(){
-      float k = clamp((t - look.z) / 1.7, 0., 1.); k = k*k*k*(k*(k*6.-15.)+10.);
-      float a = at.y + yaw + (1.-k)*3.4; vec3 home = vec3(at.x*cos(a), at.z, at.x*sin(a)); vec3 p = mix(from, home, k);
-      float f = 2800. / (3.2 + p.z), px = ${CX}. + p.x*f, py = ${BASE}. - p.y*f*${TALL} + p.z*f*tilt;
-      gl_Position = (p.z >= 0.) == (half_ > .5) ? vec4(px/${W / 2}.-1., 1.-py/${H / 2}., 0., 1.) : vec4(3.,3.,0.,1.);
-      lamp = look.y; float blur = abs(p.z + .22);
-      float tw = lamp > .5 ? .78 + .22*sin(t*2.1 + look.w*6.28) : .9 + .1*sin(t + look.w*40.);
-      gl_PointSize = look.x * f/875. * (1. + blur*(lamp > .5 ? .5 : 1.1));
-      float near_ = clamp(.62 - p.z*.9, .16, 1.); c = vec4(tint, tw * near_ * (lamp > .5 ? 1. : 1./(1.+blur*1.6)) * (.25 + .75*k));
-    }`));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
-    precision mediump float; varying vec4 c; varying float lamp;
-    void main(){ float d = length(gl_PointCoord - .5)*2.; if (d > 1.) discard;
-      if (lamp > .5) { float core = smoothstep(.17,.09,d), halo = pow(1.-d,3.)*.55; vec3 col = mix(c.rgb, vec3(1.,.97,.86), core)*(core+halo)*c.a; gl_FragColor = vec4(col, max(core*c.a, halo*.25*c.a)); }
-      else { float e = smoothstep(1.,.55,d)*c.a; gl_FragColor = vec4(c.rgb*e, e*.8); } }`));
-  gl.linkProgram(p); gl.useProgram(p);
-  const D = [], hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const put = (r, a, h, size, lamp, delay, col) => { const q = rnd() * 6.283, w = 0.5 + rnd() * 1.1; D.push(r, a, h, Math.cos(q) * w, rnd() * 1.5 - 0.25, Math.sin(q) * w, size, lamp, delay, rnd(), ...hex(col)); };
-  const G = ["#0f5a38", "#15764a", "#1d9560", "#2bb478", "#0c4a30"];
-  for (let i = 0; i < 15000; i++) { const h = 1 - Math.sqrt(rnd()), tier = (h * 9) % 1; put((1 - h) * 0.5 * (0.7 + 0.42 * (1 - tier)) * (0.3 + 0.7 * rnd() ** 0.38) + 0.004, rnd() * 6.283, h, 4.2 + rnd() * 3.4, 0, rnd() * 0.9 + h * 0.5, G[(rnd() * 5) | 0]); }
-  // the lamp string winds between the rows of people, from mint at the foot to gold at the top
-  const L = ["#5fe3a1", "#8df0b0", "#ffd166", "#ffc14d", "#ffb03a"];
-  for (let i = 0, n = 760; i < n; i++) { const h = 0.985 * (1 - Math.sqrt(1 - i / n)), k = Math.min(4, Math.floor(h * 4.2 + rnd() * 1.3)); put(radius(h) + 0.012, (h * 12 + 0.5) * 6.283, h, 27 + h * 9, 1, 0.5 + h * 1.6 + rnd() * 0.3, L[k]); }
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW);
-  let off = 0; for (const [n, z] of [["at", 3], ["from", 3], ["look", 4], ["tint", 3]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, z, gl.FLOAT, false, 52, off); off += z * 4; }
-  gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
-  const u = (n) => gl.getUniformLocation(p, n), U = { t: u("t"), yaw: u("yaw"), tilt: u("tilt"), half_: u("half_") };
-  return (t, back) => { gl.uniform1f(U.t, t); gl.uniform1f(U.yaw, view.yaw); gl.uniform1f(U.tilt, view.tilt); gl.uniform1f(U.half_, back); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, D.length / 13); g.drawImage(GLC, 0, 0); };
-})();
-
+/* ---------- lamps: where each one hangs on the rendered tree [x, y, nearness] ---------- */
+const LAMPS = [[138,1031,105],[122,1014,110],[131,1009,112],[141,1008,115],[144,1011,119],[151,1012,121],[165,1004,123],[179,989,125],[193,971,130],[212,969,130],[233,968,134],[241,974,135],[272,975,137],[310,966,139],[324,953,140],[348,940,141],[388,934,143],[416,938,144],[447,951,143],[478,953,144],[501,946,145],[549,932,146],[565,923,146],[601,923,145],[633,934,143],[666,946,142],[699,952,141],[714,946,141],[749,938,140],[775,934,137],[806,934,137],[814,948,133],[845,960,132],[865,966,131],[875,966,128],[881,962,125],[915,960,122],[913,963,119],[930,976,116],[932,990,113],[929,997,111],[926,999,107],[925,996,103],[937,990,102],[919,995,99],[912,1006,96],[167,959,98],[176,960,101],[162,962,104],[171,960,106],[169,945,110],[174,932,112],[188,916,116],[193,911,119],[196,914,121],[220,918,123],[224,912,126],[251,897,130],[266,885,131],[290,874,132],[308,867,135],[348,869,137],[377,876,138],[407,878,138],[430,868,139],[463,854,140],[501,846,140],[516,844,141],[554,851,141],[586,862,141],[611,864,140],[657,859,139],[677,853,137],[704,844,138],[732,848,136],[757,862,134],[781,875,132],[802,884,129],[832,881,127],[832,875,125],[855,871,123],[878,880,119],[884,891,118],[887,906,114],[889,915,111],[894,913,109],[891,911,105],[886,912,101],[895,918,98],[894,929,96],[210,904,94],[208,898,98],[211,884,101],[199,867,104],[209,851,109],[214,846,111],[216,848,114],[224,849,117],[251,842,120],[250,829,122],[271,810,125],[294,799,127],[323,796,129],[332,798,131],[365,804,132],[399,801,133],[414,786,135],[444,773,136],[489,766,136],[511,768,136],[553,778,136],[587,786,135],[607,785,136],[641,778,135],[664,772,133],[696,768,132],[720,773,131],[750,785,130],[774,802,126],[787,807,124],[808,801,123],[825,800,119],[835,797,118],[839,811,113],[856,826,110],[849,837,108],[865,844,105],[863,845,101],[851,840,98],[848,842,95],[254,826,95],[243,821,97],[249,805,100],[241,786,104],[249,771,108],[255,770,109],[265,767,114],[262,767,116],[283,756,120],[307,742,121],[320,727,123],[346,716,125],[375,713,127],[400,718,128],[424,721,129],[459,714,132],[477,704,132],[518,689,133],[543,685,133],[588,688,133],[610,698,132],[633,710,130],[666,713,128],[691,707,127],[722,699,126],[752,700,124],[759,710,122],[775,726,119],[794,738,117],[798,746,113],[810,744,110],[823,742,107],[816,744,104],[813,759,100],[808,774,97],[801,786,94],[295,737,94],[284,735,98],[279,734,100],[286,722,103],[287,702,107],[293,682,111],[304,671,113],[322,666,116],[325,668,118],[355,665,121],[377,655,123],[396,641,125],[433,624,127],[463,616,128],[499,622,127],[528,629,128],[549,634,128],[582,630,128],[620,625,126],[649,617,125],[669,615,125],[700,626,123],[717,640,120],[737,654,117],[751,658,115],[771,656,112],[776,657,108],[787,662,105],[788,673,103],[784,691,99],[771,703,96],[326,670,94],[315,652,97],[318,633,100],[320,621,104],[322,614,107],[337,614,110],[354,608,113],[365,594,116],[386,576,118],[415,559,120],[442,553,121],[478,552,123],[502,559,123],[533,560,124],[566,555,124],[601,548,123],[630,541,122],[660,543,120],[686,556,118],[697,572,115],[720,585,112],[736,589,109],[742,589,106],[741,586,104],[743,596,99],[742,610,96],[361,579,95],[357,560,99],[357,545,102],[358,538,106],[375,537,109],[391,530,112],[408,515,114],[430,495,117],[458,480,118],[496,474,119],[526,478,119],[562,486,119],[589,490,118],[616,488,117],[644,483,115],[670,483,112],[686,489,110],[697,505,107],[706,524,103],[710,538,99],[702,541,96],[394,502,97],[395,478,101],[396,456,105],[411,440,108],[435,437,110],[458,434,113],[489,430,114],[525,419,115],[553,407,115],[588,398,114],[615,405,112],[644,419,109],[662,436,106],[667,450,102],[666,453,99],[659,454,95],[436,412,96],[433,401,100],[439,390,105],[461,378,108],[492,361,110],[528,343,111],[565,334,110],[597,335,109],[619,350,106],[632,369,101],[625,383,97],[473,344,96],[470,328,101],[497,306,105],[538,285,106],[582,276,104],[587,280,98],[531,273,95]];
 const glow = {};
 function light(x, y, r, c, a) {
   if (!glow[c]) { const k = (glow[c] = layer(64, 64)), q = k.getContext("2d"), d = q.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "#fff8e6"); d.addColorStop(0.1, c); d.addColorStop(0.28, c + "50"); d.addColorStop(1, c + "00"); q.fillStyle = d; q.fillRect(0, 0, 64, 64); }
   g.globalAlpha = a; g.drawImage(glow[c], x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
 }
 
-/* ---------- people: closest at the top, then winding down and round the whole tree ---------- */
+/* ---------- people: closest at the top, everyone facing you ---------- */
 const SR = 74;
 function bake(p, i) { // one round ornament per person, painted once
   const k = (p.disc ||= layer(SR * 2 + 20, SR * 2 + 20)), q = k.getContext("2d"), c = SR + 10, r = SR - 8;
@@ -72,57 +32,41 @@ function bake(p, i) { // one round ornament per person, painted once
 }
 function arrange(people) {
   const n = people.length - 1, top = Math.max(1, people[1]?.n || 1);
-  people.forEach((p, i) => { p.size = i ? Math.max(n > 24 ? 31 : 36, 50 * Math.sqrt((p.n || 1) / top)) : 64; });
-  // walk down the string, giving everyone room for their own width; stretch so the last one lands at the foot
-  const walk = (step, put) => { let h = 0.86; for (let i = 1; i <= n; i++) { const p = people[i]; if (put) { p.h = h; p.a = -1.57 + (0.86 - h) * TURNS * 6.283; } h -= (step * (p.size + 16)) / (radius(h) * 875 * 6.283 * TURNS); } return h; };
-  let lo = 0.2, hi = 30; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; walk(m) > 0.04 ? (lo = m) : (hi = m); }
-  walk(Math.min(lo, n < 14 ? 5.2 : 9), true);
-  // in the saved picture everyone faces you: rows across the front, wider as you go down
+  people.forEach((p, i) => { p.size = i ? Math.max(n > 24 ? 32 : 38, 48 * Math.sqrt((p.n || 1) / top)) : 62; });
   // pick the spacing whose last row comes out full
-  const rows = (roomy) => { const out = []; let i = 1, y = 300; while (i <= n) { const w = 60 + (y - 170) * 0.42, row = []; let used = 0; while (i <= n && (used + people[i].size * 2 * roomy + 8 <= w * 2 || !row.length)) { used += people[i].size * 2 * roomy + 8; row.push(people[i++]); } out.push({ row, w, y, fill: used / (w * 2) }); y += Math.max(...row.map((p) => p.size)) * 2 + 26; } return out; };
-  let best = rows(1.5); for (let k = 1; k < 1.9; k += 0.02) { const r = rows(k), score = (x) => (x.at(-1)?.fill || 0) - Math.abs((x.at(-1)?.y || 0) - 965) / 260; if (score(r) > score(best)) best = r; }
-  const end = best.at(-1)?.y || 0, squeeze = end > 985 ? 685 / (end - 300) : 1;
+  const rows = (roomy) => { const out = []; let i = 1, y = 322; while (i <= n) { const w = 74 + (y - 240) * 0.445, row = []; let used = 0; while (i <= n && (used + people[i].size * 2 * roomy + 8 <= w * 2 || !row.length)) { used += people[i].size * 2 * roomy + 8; row.push(people[i++]); } out.push({ row, w, y, fill: used / (w * 2) }); y += Math.max(...row.map((p) => p.size)) * 2 + 26; } return out; };
+  let best = rows(1.5); for (let k = 1; k < 1.9; k += 0.02) { const r = rows(k), score = (x) => (x.at(-1)?.fill || 0) - Math.abs((x.at(-1)?.y || 0) - 1010) / 260; if (score(r) > score(best)) best = r; }
+  const end = best.at(-1)?.y || 0, squeeze = end > 1035 ? 713 / (end - 322) : 1;
   for (const { row, w, y } of best) { const total = row.reduce((z, p) => z + p.size * 2, 0), gap = Math.min(row.length > 1 ? (w * 2 - total) / row.length : 0, 90); let x = CX - (total + gap * row.length) / 2;
-    for (const p of row) { const z = p.size * 2 + gap; p.px = x + z / 2; p.py = 300 + (y - 300) * squeeze + (1 - ((p.px - CX) / w) ** 2) * 14; p.shrink = Math.sqrt(squeeze); x += z; } }
+    for (const p of row) { const z = p.size * 2 + gap; p.px = x + z / 2; p.py = 322 + (y - 322) * squeeze + (1 - ((p.px - CX) / w) ** 2) * 16 + ((people.indexOf(p) * 7) % 5) * 5 - 10; p.shrink = Math.sqrt(squeeze); x += z; } }
   people.forEach((p, i) => { bake(p, i); p.img.onload = () => bake(p, i); });
 }
 let hover = -1;
-function spot(p, i, t) {
-  if (!i) { const q = project(0, 0, 1.0); return { x: q.x, y: q.y - 26, r: p.size, z: -1 }; }
-  if (posing) return { x: p.px, y: p.py, r: p.size * p.shrink, z: -0.4 };
-  const k = clamp((t - 0.7 - (i / state.people.length) * 1.6) / 1.5), e = k * k * k * (k * (k * 6 - 15) + 10), a = p.a + view.yaw + (1 - e) * 4.5, q = project(radius(p.h) + 0.02 + (1 - e) * (0.55 + (i % 7) * 0.07), a, p.h * e + (1 - e) * ((i * 0.37) % 1.1));
-  return { ...q, r: p.size * q.s * (0.35 + 0.65 * e), fade: Math.min(1, k * 4) };
-}
-function person(p, i, q) {
-  if (q.fade === 0) return;
-  const d = q.r * ((SR * 2 + 20) / (SR * 2)) * (hover === i ? 1.25 : 1), near = posing || !i ? 1 : clamp(0.62 - q.z * 1.3);
-  g.globalAlpha = (q.fade ?? 1) * (0.16 + 0.84 * near); g.drawImage(p.disc, q.x - d, q.y - d, d * 2, d * 2);
-  if (p.n > 1 && near > 0.6 && q.r > 15) { const b = String(p.n), z = Math.max(12, q.r * 0.42), w = z * 0.9 + b.length * z * 0.6; g.globalAlpha *= clamp((near - 0.6) * 4); g.font = `600 ${z}px Inter, sans-serif`; g.fillStyle = i ? "#f4f1ea" : "#d7192d"; g.beginPath(); g.roundRect(q.x + q.r * 0.72 - w / 2, q.y - q.r * 0.76 - z * 0.7, w, z * 1.4, z * 0.7); g.fill(); g.fillStyle = i ? "#0a0d12" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, q.x + q.r * 0.72, q.y - q.r * 0.76 + 1); }
-  g.globalAlpha = 1;
+function spot(p, i) { return i ? { x: p.px, y: p.py, r: p.size * p.shrink } : { x: CX, y: 172, r: 62 }; }
+function person(p, i, q, t) {
+  const k = i ? pop((t - 1.1 - ((q.y - 300) / 760) * 1.1 - (i % 5) * 0.05) / 0.45) : pop((t - 0.8) / 0.5); if (k <= 0) return;
+  const d = q.r * ((SR * 2 + 20) / (SR * 2)) * k * (hover === i ? 1.14 : 1);
+  g.save(); g.translate(q.x, q.y - q.r - 16); if (i && !posing && !still) g.rotate(Math.sin(t * 1.1 + i * 2.1) * 0.022); g.translate(0, q.r + 16);
+  if (i) {
+    g.fillStyle = "rgba(0,6,4,.5)"; g.filter = "blur(7px)"; g.beginPath(); g.ellipse(5, 9, d * 0.92, d * 0.92, 0, 0, 7); g.fill(); g.filter = "none";
+    g.strokeStyle = "#d8b871"; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -d - 5, 4.5, 0, 7); g.stroke(); const c = g.createLinearGradient(-6, 0, 6, 0); c.addColorStop(0, "#8c6a2c"); c.addColorStop(0.4, "#f6dfa2"); c.addColorStop(1, "#8c6a2c"); g.fillStyle = c; g.fillRect(-6, -d - 2, 12, 8);
+  }
+  g.drawImage(p.disc, -d, -d, d * 2, d * 2);
+  if (p.n > 1) { const b = String(p.n), z = i ? Math.max(15, q.r * 0.4) : 25, w = z * 0.95 + b.length * z * 0.58; g.font = `600 ${z}px Inter, sans-serif`; g.fillStyle = i ? "#fbf6ea" : "#c8202f"; g.beginPath(); g.roundRect(q.r * 0.7 - w / 2, -q.r * 0.74 - z * 0.7, w, z * 1.4, z * 0.7); g.fill(); g.fillStyle = i ? "#12201a" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, q.r * 0.7, -q.r * 0.74 + 1); }
+  g.restore();
 }
 function plate(x, y, text, size) {
   g.font = `500 ${size}px Inter, sans-serif`; const w = g.measureText(text).width + size; x = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x));
   g.fillStyle = "#04070be6"; g.beginPath(); g.roundRect(x - w / 2, y - size * 0.75, w, size * 1.5, size * 0.75); g.fill(); g.fillStyle = "#f4f1ea"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y + 1);
 }
 function star(t) {
-  const s = pop((t - 2.3) / 0.6); if (s <= 0) return;
-  const { x, y } = spot({ size: 62 }, 0), R = (state.people.length ? 122 : 70) * s;
+  const s = pop((t - 0.5) / 0.6); if (s <= 0) return;
+  const x = CX, y = 172, R = (state.people.length ? 120 : 70) * s;
   g.globalCompositeOperation = "lighter"; light(x, y, R * 3, "#ffc65c", 0.55 + 0.08 * Math.sin(t * 2)); g.globalCompositeOperation = "source-over";
   for (let k = 0; k < 10; k++) {
     const q = (n) => { const a = -Math.PI / 2 + (n * Math.PI) / 5, d = n % 2 ? R * 0.56 : R; return [x + d * Math.cos(a), y + d * Math.sin(a)]; };
     g.fillStyle = g.strokeStyle = k % 2 ? "#e0a53a" : "#ffe6a8"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(...q(k)); g.lineTo(...q(k + 1)); g.closePath(); g.fill(); g.stroke();
   }
-}
-
-/* ---------- Santa and the robins circle the tree: in front one way, behind it the other ---------- */
-function santa(t, back) {
-  if (!sleigh.naturalWidth) return;
-  const fw = sleigh.naturalWidth, fh = sleigh.naturalHeight / 16;
-  if (posing) { if (back) g.drawImage(sleigh, 0, 0, fw, fh, 34, 190, fw * 0.58, fh * 0.58); return; }
-  if (t < 4) return;
-  const a = 3.3 + (t - 4) * 0.62, q = project(0.72, a, 0.72 + 0.1 * Math.sin(a * 0.5)), dir = Math.sin(a) < 0 ? 1 : -1; if (q.z > 0 !== back) return;
-  const turn = Math.max(0.12, Math.abs(Math.sin(a))), z = 0.5 * q.s;
-  g.save(); g.globalAlpha = clamp((t - 4) * 2) * (back ? 0.75 : 1); g.translate(q.x, q.y); g.scale(dir * turn, 1); g.drawImage(sleigh, 0, (Math.floor(t * 17) % 16) * fh, fw, fh, (-fw * z) / 2, (-fh * z) / 2, fw * z, fh * z); g.restore();
 }
 
 /* ---------- snow ---------- */
@@ -145,50 +89,25 @@ function fall(q, list, w, h, t, a) {
 const near = drops(80), far = drops(80), sky = drops(90), sn = $("snow"), s2 = sn.getContext("2d");
 
 /* ---------- frame ---------- */
-// a clear winter night: stars, a low moon behind the hills, pine woods in the mist, snow on the ground
-function scenery(w, h, ground, glowX) {
-  const k = layer(w, h), q = k.getContext("2d"), u = Math.max(w, h) / 1350, sky = q.createLinearGradient(0, 0, 0, ground); let sd = 5; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  sky.addColorStop(0, "#050b1c"); sky.addColorStop(0.45, "#0c1d3a"); sky.addColorStop(0.8, "#1d3f5f"); sky.addColorStop(1, "#3d6579"); q.fillStyle = sky; q.fillRect(0, 0, w, h);
-  for (let i = 0; i < (w * h) / 6500; i++) { const y = rn() ** 1.5 * ground * 0.75; q.globalAlpha = (0.2 + rn() * 0.7) * (1 - y / ground); q.fillStyle = rn() < 0.2 ? "#ffe9c4" : "#e8f0ff"; q.beginPath(); q.arc(rn() * w, y, (0.5 + rn() ** 4 * 1.8) * u, 0, 7); q.fill(); } q.globalAlpha = 1;
-  const haze = (x, y, r, c) => { const d = q.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, c); d.addColorStop(1, c.slice(0, 7) + "00"); q.fillStyle = d; q.fillRect(0, 0, w, h); };
-  haze(w * 0.8, ground * 0.86, 620 * u, "#9cc4cf45");
-  const ridge = (y, amp, c, f, p) => { q.fillStyle = c; q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 6) q.lineTo(x, y - amp * u * (0.5 + 0.5 * Math.sin((x / u) * f + p) + 0.35 * Math.sin((x / u) * f * 2.7 + p * 3) + 0.08 * Math.sin((x / u) * f * 11 + p))); q.lineTo(w, h); q.fill(); };
-  ridge(ground - 96 * u, 120, "#2b506a", 0.0042, 1.2); ridge(ground - 60 * u, 84, "#1f4058", 0.0061, 4);
-  const pine = (x, y, z, c) => { q.fillStyle = c; q.beginPath(); q.moveTo(x, y - z); for (let i = 1; i <= 7; i++) { const v = i / 7; q.lineTo(x + z * 0.21 * v * (0.85 + rn() * 0.3), y - z * (1 - v)); q.lineTo(x + z * 0.1 * v, y - z * (1 - v) - z * 0.025); } for (let i = 7; i >= 1; i--) { const v = i / 7; q.lineTo(x - z * 0.1 * v, y - z * (1 - v) - z * 0.025); q.lineTo(x - z * 0.21 * v * (0.85 + rn() * 0.3), y - z * (1 - v)); } q.fill(); };
-  for (const [n, y, z, c, m] of [[46, -14, 105, "#1a3a4f", "#7fa6b42e"], [34, 2, 150, "#102a3a", "#6d95a626"], [20, 16, 205, "#091b27", "#00000000"]]) {
-    const step = (w / u) / n * 1; for (let i = 0; i <= n * Math.max(1, w / u / 1350); i++) { const x = ((i + rn() * 0.7) * step) * u; if (m === "#00000000" && Math.abs(x - glowX) < 330 * u) continue; pine(x, ground + y * u, z * (0.62 + rn() * 0.55) * u, c); }
-    const mist = q.createLinearGradient(0, ground - 120 * u, 0, ground + 30 * u); mist.addColorStop(0, m.slice(0, 7) + "00"); mist.addColorStop(1, m); q.fillStyle = mist; q.fillRect(0, ground - 120 * u, w, 160 * u);
-  }
-  const snow = q.createLinearGradient(0, ground, 0, h); snow.addColorStop(0, "#7d9fb4"); snow.addColorStop(0.18, "#40627c"); snow.addColorStop(1, "#0c1a2e"); q.fillStyle = snow; q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 8) q.lineTo(x, ground + (10 * Math.sin((x / u) * 0.006 + 1) + 5 * Math.sin((x / u) * 0.017)) * u); q.lineTo(w, h); q.fill();
-  return k;
-}
-const night = (() => {
-  const k = scenery(W, H, 1035, CX), q = k.getContext("2d"); q.save(); q.translate(CX, 1082); q.scale(1, 0.2);
-  for (const [r, c] of [[560, "#ffd28a"], [300, "#ffe6b0"]]) { const d = q.createRadialGradient(0, 0, 0, 0, 0, r); d.addColorStop(0, c + "8c"); d.addColorStop(1, c + "00"); q.fillStyle = d; q.fillRect(-r, -r, r * 2, r * 2); } q.restore();
-  const v = q.createLinearGradient(0, 1080, 0, H); v.addColorStop(0, "#07122200"); v.addColorStop(1, "#071222d0"); q.fillStyle = v; q.fillRect(0, 1080, W, H - 1080);
-  const s = q.createRadialGradient(CX, 600, 0, CX, 600, 470); s.addColorStop(0, "#030a14b8"); s.addColorStop(0.6, "#030a1470"); s.addColorStop(1, "#030a1400"); q.fillStyle = s; q.fillRect(0, 0, W, H); return k;
-})();
 let spots = [];
 function draw(t) {
-  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.drawImage(night, 0, 0);
-  fall(g, far, W, H, t, 0.4); santa(t, true);
-  const all = state.people.map((p, i) => ({ p, i, q: spot(p, i, t) })), rest = all.slice(1).sort((a, b) => b.q.z - a.q.z);
-  GPU?.(t, 1); for (const o of rest) if (o.q.z >= 0) person(o.p, o.i, o.q);
-  GPU?.(t, 0); star(t); for (const o of rest) if (o.q.z < 0) person(o.p, o.i, o.q);
-  if (all[0]) { const s = pop((t - 2.5) / 0.5); if (s > 0) { all[0].q.r *= s; person(all[0].p, 0, all[0].q); plate(all[0].q.x, all[0].q.y + 86, `@${all[0].p.name}${all[0].p.n ? ` \u00b7 ${all[0].p.n}` : ""}`, 23); } }
-  santa(t, false); spots = all;
-  if (!posing && hover > 0 && all[hover]) { const { p, q } = all[hover]; plate(q.x, q.y + q.r * 1.3 + 24, `@${p.name}${p.n ? ` \u00b7 ${p.n} ${p.n === 1 ? "time" : "times"} this week` : ""}`, 25); }
-  const a = ease((t - 2.8) / 0.8);
-  g.globalAlpha = a; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fbf6ea"; g.font = '500 104px "Cormorant Garamond", Georgia, serif'; g.fillText("Merry Christmas", CX, 1228);
-  g.fillStyle = "#c4d2e0"; g.font = "400 27px Inter, sans-serif"; g.fillText(state.who ? `@${state.who}${state.note ? " \u00b7 " + state.note : ""}` : "whoever talks to you most gets the star", CX, 1290); g.globalAlpha = 1;
-  if (!posing) fall(g, near, W, H, t, 0.55);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = "#0b1628"; g.fillRect(0, 0, W, H);
+  if (nightPic.naturalWidth) g.drawImage(nightPic, 0, 0, W, H);
+  fall(g, far, W, H, t, 0.35); if (fir.naturalWidth) g.drawImage(fir, 0, 0, W, H);
+  // the lamps come on from the foot of the tree to the top
+  g.globalCompositeOperation = "lighter";
+  LAMPS.forEach(([x, y, z], i) => { const k = ease((t - 0.2 - (1100 - y) / 900) / 0.35); if (k) light(x, y, 11 + z * 0.075, "#ffb84d", k * (0.8 + 0.2 * Math.sin(t * 1.5 + i * 2.4))); });
+  g.globalCompositeOperation = "source-over"; star(t);
+  spots = state.people.map((p, i) => ({ p, i, q: spot(p, i) })); for (let i = spots.length - 1; i >= 0; i--) if (i !== hover) person(spots[i].p, i, spots[i].q, t); if (spots[hover]) person(spots[hover].p, hover, spots[hover].q, t);
+  if (spots[0] && t > 1.2) plate(CX, 262, `@${spots[0].p.name}`, 23);
+  if (!posing && spots[hover]) { const { p, q } = spots[hover]; plate(q.x, q.y + q.r + 26, `@${p.name}${p.n ? ` \u00b7 ${p.n} ${p.n === 1 ? "time" : "times"} this week` : ""}`, 25); }
+  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fbf6ea"; g.font = '500 92px "Cormorant Garamond", Georgia, serif'; g.fillText("Merry Christmas", CX, 1264);
+  g.fillStyle = "#c4d2e0"; g.font = "400 25px Inter, sans-serif"; g.fillText(state.who ? `@${state.who}${state.note ? " \u00b7 " + state.note : ""}` : "whoever talks to you most gets the star", CX, 1310);
+  if (!posing) fall(g, near, W, H, t, 0.6);
 }
-let then = 0;
-const tick = (now) => { const dt = Math.min(0.05, (now - then) / 1000); then = now; if (!view.drag) { view.spin += ((still || hover > 0 ? 0 : 0.26) - view.spin) * Math.min(1, dt * 1.6); view.yaw += view.spin * dt; } draw(still ? 30 : (now - born) / 1000); requestAnimationFrame(tick); };
-let back;
-const paint = () => { const w = innerWidth, h = innerHeight; sn.width = w; sn.height = h; back = scenery(w, h, h * 0.9, -9999); const q = back.getContext("2d"), v = q.createLinearGradient(0, 0, w, 0); v.addColorStop(0, "#040a18b0"); v.addColorStop(0.6, "#040a1840"); v.addColorStop(1, "#040a1870"); q.fillStyle = v; q.fillRect(0, 0, w, h); };
-paint(); let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide || innerHeight > sn.height) { wide = innerWidth; paint(); } if (still) page(0); });
-const page = (now) => { s2.globalAlpha = 1; s2.drawImage(back, 0, 0); fall(s2, sky, sn.width, sn.height, still ? 0 : now / 1000, 0.55); if (!still) requestAnimationFrame(page); };
+const tick = (now) => { draw(still ? 30 : (now - born) / 1000); requestAnimationFrame(tick); };
+const size = () => { sn.width = innerWidth; sn.height = innerHeight; }; size(); addEventListener("resize", size);
+const page = (now) => { s2.clearRect(0, 0, sn.width, sn.height); fall(s2, sky, sn.width, sn.height, still ? 0 : now / 1000, 0.4); if (!still) requestAnimationFrame(page); };
 
 /* ---------- people in, people out ---------- */
 const API = "/api/circle", EXAMPLE = "huesofbanter";
@@ -231,19 +150,13 @@ $("add").onsubmit = (e) => {
   e.preventDefault(); const names = $("friend").value.split(/[\s,]+/).map(clean).filter((n, i, all) => HANDLE.test(n) && all.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i && !state.people.some((p) => p.name.toLowerCase() === n.toLowerCase()));
   if (!names.length) return say("Type a handle that isn't on the tree yet.");
   const was = state.people.length, next = [...state.people, ...names.map(human)].slice(0, MAX); show(next); $("friend").value = "";
-  born = performance.now() - (was ? 4000 : 1200); link(); say(next.length === MAX ? "Your tree is full." : `${next.length} of ${MAX} hung.`);
+  born = performance.now() - 4000; link(); say(next.length === MAX ? "Your tree is full." : `${next.length} of ${MAX} hung.`);
 };
-// drag to spin it, hover to see who, click to visit
-const under = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * W) / r.width, y = ((e.clientY - r.top) * H) / r.height; return spots.filter((o) => o.q.z < 0.05 && Math.hypot(o.q.x - x, o.q.y - y) < o.q.r + 6).sort((a, b) => a.q.z - b.q.z)[0]?.i ?? -1; };
-let moved = 0;
-cv.onpointerdown = (e) => { view.drag = { x: e.clientX, y: e.clientY, at: performance.now() }; moved = 0; cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = (e) => {
-  const d = view.drag; if (!d) { hover = under(e); cv.style.cursor = hover >= 0 ? "pointer" : "grab"; return; }
-  const dx = e.clientX - d.x, now = performance.now(); moved += Math.abs(dx) + Math.abs(e.clientY - d.y); hover = -1; cv.style.cursor = "grabbing";
-  view.yaw -= dx * 0.008; if (e.pointerType === "mouse") view.tilt = Math.max(0.02, Math.min(0.5, view.tilt + (e.clientY - d.y) * 0.0015)); view.spin = Math.max(-5, Math.min(5, (-dx * 0.008) / Math.max(0.008, (now - d.at) / 1000))); view.drag = { x: e.clientX, y: e.clientY, at: now };
-};
-cv.onpointerup = (e) => { view.drag = null; if (moved > 6) return; const i = under(e); if (i < 0) return (hover = -1); if (e.pointerType !== "mouse" && hover !== i) return (hover = i); window.open("https://x.com/" + state.people[i].name, "_blank", "noopener"); };
-cv.onpointercancel = () => (view.drag = null); cv.onpointerleave = () => (hover = -1);
+// point to see who, click to visit; on a phone the first tap shows the name
+const under = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * W) / r.width, y = ((e.clientY - r.top) * H) / r.height; return spots.findIndex((o) => Math.hypot(o.q.x - x, o.q.y - y) < o.q.r + 6); };
+cv.onpointermove = (e) => { if (e.pointerType === "mouse") { hover = under(e); cv.style.cursor = hover >= 0 ? "pointer" : "default"; } };
+cv.onpointerleave = (e) => { if (e.pointerType === "mouse") hover = -1; };
+cv.onclick = (e) => { const i = under(e); if (i >= 0 && (matchMedia("(pointer: fine)").matches || i === hover)) window.open("https://x.com/" + state.people[i].name, "_blank", "noopener"); hover = i; };
 $("tag").onclick = () => { const c = $("caption"), t = state.people.slice(0, 3).map((p) => "@" + p.name).filter((n) => !c.value.includes(n)); if (t.length) c.value = `${c.value.trim()}\n\n${t.join(" ")}`; fit(); };
 
 const fit = () => { const c = $("caption"); c.style.height = "auto"; c.style.height = c.scrollHeight + "px"; };
@@ -252,7 +165,7 @@ $("caption").oninput = fit; addEventListener("resize", fit); document.fonts?.rea
 /* ---------- out to X ---------- */
 function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function picture() {
-  const cam = view.tilt; view.tilt = 0.17; posing = true; draw(20); let url; try { url = cv.toDataURL("image/png"); } finally { posing = false; view.tilt = cam; }
+  posing = true; draw(20); let url; try { url = cv.toDataURL("image/png"); } finally { posing = false; }
   return new File([Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0))], "my-tree.png", { type: "image/png" });
 }
 $("png").onclick = () => { try { save(picture(), "my-tree.png"); say("Picture saved."); } catch { say("Couldn't save the picture."); } };

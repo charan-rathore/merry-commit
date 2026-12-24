@@ -22,7 +22,7 @@ async function search(query, key, tries = 4) {
     const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ alexandria: { provider: "anyapi", capability: "twitter/search", options: { query, queryType: "Latest", fields: "id,authorUsername,authorImage,createdUtc" } } }),
-    });
+    }).catch(() => ({ ok: false, status: 0, json: async () => ({}) })); // a dropped connection gets another try too
     const body = await r.json().catch(() => ({})), one = [body.data?.alexandria].flat()[0];
     if (r.ok && one && !one.error) return one.data?.output?.data?.items || [];
     if (n + 1 >= tries) throw new Error(one?.error?.code || `http ${r.status}`);
